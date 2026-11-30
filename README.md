@@ -2,6 +2,8 @@
 
 Protótipo web para explorar um motor elétrico industrial inspirado na linha WEG W22. Apresenta nove componentes em um visualizador 3D e permite posicionar, mover e inspecionar o motor em realidade aumentada no navegador.
 
+O propósito da aplicação é tornar a visualização dos motores mais próxima e acessível, em qualquer ambiente. Pelo navegador, é possível girar o modelo 3D, alternar entre as vistas montada, explodida e interna e selecionar componentes para conhecer sua função. Em realidade aumentada, o motor pode ser posicionado no espaço ao redor do usuário, facilitando a observação de diferentes ângulos e a compreensão de como cada peça se encaixa no conjunto. A experiência busca dar a sensação de ter o motor e seus componentes nas mãos, sem exigir acesso físico ao equipamento.
+
 O modelo foi criado em um projeto aberto pelo **Unity Hub**, editado no **Unity Editor** e organizado no prefab `Motor_W22.prefab`. Depois, os assets do prefab foram convertidos em `motor-w22.glb`. O GLB publicado contém **47 malhas, 11 conjuntos de peças e 11 materiais**.
 
 ## Integrantes
