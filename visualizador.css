@@ -125,6 +125,7 @@ h2 { margin: 0; font-size: 21px; }
 .tool-hint { color: var(--muted); font-size: 13px; line-height: 1.45; }
 .tool-hint b { color: var(--ink); font-size: 14px; }
 .tool-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.viewer > .focus-box { margin: 12px 16px 16px; }
 
 .components-panel { grid-area: components; min-width: 0; align-self: start; padding: 16px; }
 .parts-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 12px; }
@@ -229,6 +230,12 @@ body.xr-active:has(.xr-joysticks) :is(#xrHint, #xrPartInfo) { bottom: calc(env(s
   .shell { width: calc(100% - 28px); }
   .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "viewer" "components" "specs"; padding-top: 22px; }
   .part-list { max-height: 300px; }
+  .stage { height: clamp(300px, 78vw, 420px); }
+  .stage-head, .toolbar { align-items: stretch; }
+  .view-controls, .tool-buttons { width: 100%; }
+  .view-btn { flex: 1 1 auto; }
+  .tool-buttons > button { flex: 1 1 0; }
+  .components-panel, .sidebar { width: 100%; }
 }
 @media (max-width: 420px) {
   .view-btn, .primary, .secondary { padding-inline: 9px; font-size: 13px; }
@@ -242,6 +249,8 @@ body.xr-active:has(.xr-joysticks) :is(#xrHint, #xrPartInfo) { bottom: calc(env(s
 }
 @media (max-width: 360px) {
   .xr-stick { width: 136px; height: 136px; }
+  .stage { height: 300px; }
+  .view-btn, .primary, .secondary { padding-inline: 7px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .part, .part-card, .toast { transition: none; }
