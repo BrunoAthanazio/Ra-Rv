@@ -15,12 +15,12 @@
   const pointers=new Map();let pinchDistance=0;
   const status=document.createElement('span');
   status.className='model-status';status.setAttribute('role','status');
-  status.textContent='Carregando motor W22…';host.append(status);
+  status.textContent='';host.append(status);
 
   // Aguarda o modelo local antes de iniciar a renderização.
   let model;
   try{model=await carregarMotorW22('./motor-w22.glb')}
-  catch(error){status.textContent='Falha ao abrir o modelo. Sirva a pasta por HTTP e recarregue.';console.error(error);return}
+  catch(error){status.classList.add('model-error');status.textContent='Falha ao carregar o modelo 3D. Verifique a conexão e recarregue a página.';console.error(error);return}
   status.remove();
   const {surfaces,offsets,floor}=model;
 
