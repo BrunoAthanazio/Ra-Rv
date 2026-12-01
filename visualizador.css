@@ -121,7 +121,10 @@ h2 { margin: 0; font-size: 21px; }
 .stage-foot { bottom: 12px; left: 12px; padding: 6px 10px; pointer-events: none; }
 .toast { bottom: 48px; left: 50%; width: max-content; max-width: calc(100% - 24px); padding: 10px 14px; border: 1px solid var(--line); transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .toast.show { opacity: 1; }
-.model-status { inset: 44% 8% auto; padding: 12px; text-align: center; }
+.motor-svg { display: none; }
+.model-status { inset: 50% auto auto 50%; width: 34px; height: 34px; padding: 0; border: 3px solid #cbd5df; border-top-color: #0878c9; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); animation: model-spin .8s linear infinite; }
+.model-status.model-error { inset: 44% 8% auto; width: auto; height: auto; padding: 12px; border: 0; border-radius: 4px; background: var(--white); transform: none; animation: none; }
+@keyframes model-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 .tool-hint { color: var(--muted); font-size: 13px; line-height: 1.45; }
 .tool-hint b { color: var(--ink); font-size: 14px; }
 .tool-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
