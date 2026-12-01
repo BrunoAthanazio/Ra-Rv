@@ -489,8 +489,8 @@
       gl_FragColor=vec4(0.0,0.0,0.0,opacity);
     }
   `;
-  function xrPartVisible(part,selected){
-    return explosion>0 || (part!=='stator' && part!=='rotor') || selected===part;
+  function xrPartVisible(part,selected,inspection){
+    return explosion>0 || inspection || (part!=='stator' && part!=='rotor') || selected===part;
   }
   function xrRayHit(vertices,indices,origin,direction,limit){
     let closest=limit;
@@ -614,6 +614,7 @@
         session.requestAnimationFrame(frame);
         const pose=xrFrame.getViewerPose(referenceSpace);
         if(!pose){inverseModel=null;previousTime=null;floorScan=null;return}
+        const inspection=['stator','rotor','shaft','bearings','fan'].includes(selected);
         const dt=previousTime===null?0:Math.max(0,Math.min(.05,(time-previousTime)/1000));
         previousTime=time;
         if(!placed){
@@ -673,7 +674,7 @@
         }
         if(model){
           inverseModel=DOMMatrix.fromFloat32Array(model).inverse();
-          renderedParts=buffers.filter(item=>xrPartVisible(item.part,selected))
+          renderedParts=buffers.filter(item=>xrPartVisible(item.part,selected,inspection))
             .map(item=>({item,off:partOffset(item.part)}));
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
@@ -725,10 +726,19 @@
             gl.drawElements(gl.TRIANGLES,item.count,gl.UNSIGNED_SHORT,0);
           }
           gl.uniform1f(u.opacity,1);
-          for(const part of parts){
+          if(inspection){
+            const shells=parts.filter(part=>['housing','fanGuard','endcapL','endcapR'].includes(part.item.part));
+            for(const part of parts)if(!shells.includes(part))drawPart(part);
+            gl.depthMask(false);gl.enable(gl.BLEND);gl.uniform1f(u.opacity,.13);
+            for(const part of shells)drawPart(part);
+            gl.depthMask(true);gl.disable(gl.BLEND);
+            gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.opacity,.83);gl.uniform1f(u.selected,1);
+            for(const part of parts)if(part.active)drawPart(part);
+            gl.enable(gl.DEPTH_TEST);
+          }else for(const part of parts){
             if(!selected || part.active)drawPart(part);
           }
-          if(selected){
+          if(selected&&!inspection){
             const ghosts=parts.filter(part=>!part.active);
             // Desenha primeiro a superfície fantasma mais próxima para evitar
             // sobreposição excessiva de faces translúcidas.
