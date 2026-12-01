@@ -15,12 +15,14 @@
   const status=document.createElement('span');
   status.className='model-status';status.setAttribute('role','status');
   status.textContent='Carregando motor W22…';host.append(status);
+
   // Aguarda o modelo local antes de iniciar a renderização.
   let model;
   try{model=await carregarMotorW22('./motor-w22.glb')}
   catch(error){status.textContent='Falha ao abrir o modelo. Sirva a pasta por HTTP e recarregue.';console.error(error);return}
   status.remove();
   const {surfaces,offsets,floor}=model;
+
   // Mapeia as malhas do modelo para os componentes selecionáveis na interface.
   const componentForMesh={housing:'casing',stator:'stator',rotor:'rotor',shaft:'shaft',bearingL:'bearings',bearingR:'bearings',endcapL:'endcaps',endcapR:'endcaps',fan:'fan',fanGuard:'fanGuard',terminal:'terminal',terminalLid:'terminal'};
   const colorCache=new Map();
@@ -28,6 +30,7 @@
   let explosion=Number(stage.classList.contains('exploded'));
   let cutaway=Number(stage.classList.contains('internal'));
   let transition=null;
+
   // Interpola as transições entre as vistas montada, explodida e interna.
   function advanceView(now){
     if(!transition)return;
@@ -38,6 +41,7 @@
     cutaway=fromCut+(toCut-fromCut)*ease;
     if(t===1){explosion=to;cutaway=toCut;transition=null}
   }
+
   function changeView(){
     const now=performance.now();
     advanceView(now);
@@ -48,21 +52,25 @@
     transition=distance?{start:now,duration:850*distance,from:explosion,to,fromCut:cutaway,toCut}:null;
     scheduleDraw();
   }
+
   function partOffset(part){
     return explosion===0?zeroOffset:offsets[part].map(value=>value*explosion);
   }
+
   function framing(w,h){
     return Math.min(w/(4.55+8.45*explosion),h/(3.45+.20*explosion))*zoom;
   }
+
   function transparent(part){
     return cutaway>0 && ['housing','fanGuard','endcapL','endcapR'].includes(part);
   }
+  
   let drawQueued=false;
   function scheduleDraw(){if(drawQueued)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;advanceView(performance.now());draw();if(transition)scheduleDraw()})}
   let glProgram=null,glParts=[];
-  // The light sees the motor from above and to the left. Its texture stores the
-  // highest surface along each ray, shared by the castings and the floor.
-  // Shaders e utilitários do renderizador WebGL da visualização principal.
+  // A luz ilumina o motor de cima e pela esquerda. O mapa de sombras registra
+  // a superfície mais alta de cada raio e é compartilhado pelas peças e pelo chão.
+  // Os shaders seguintes cuidam da iluminação e dos materiais no WebGL.
   const lightProjection = `
     uniform float lightWidth;
     vec2 lightUV(vec3 p) {
@@ -104,7 +112,7 @@
       }
       return sum/12.0;
     }
-    // Broad studio panels form continuous highlights around curved metal.
+    // Painéis de luz amplos criam reflexos contínuos nas superfícies metálicas curvas.
     vec3 reflection(vec3 r,float metal){
       float sky=smoothstep(-.46,.65,r.y);
       vec3 ambient=mix(vec3(.09,.12,.16),vec3(.66,.75,.86),sky);
@@ -269,17 +277,20 @@
         renderPart(item,studio,partOffset(item.part));
       }
     }
-    // Selecting a concealed core in assembled mode retains the inspection overlay.
-    if(!internal&&!exploded&&['rotor','stator'].includes(selected)){
+    // Ao selecionar o núcleo oculto na vista montada, mantém-se a sobreposição
+    // de inspeção para que a peça continue visível.
+    if(!internal&&!exploded&&selected){
+      // Mantém a peça selecionada legível mesmo quando outras malhas a cobrem.
+      // Isso se aplica também ao eixo, rolamentos e ventilador.
       gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.opacity,.83);gl.uniform1f(u.selected,1);
-      for(const item of glParts)if(item.part===selected)renderPart(item,studio,zeroOffset);
+      for(const item of glParts)if(componentForMesh[item.part]===selected)renderPart(item,studio,partOffset(item.part));
       gl.enable(gl.DEPTH_TEST);
     }
     gl.disable(gl.BLEND);gl.depthMask(true);
   }
   function resize(){const r=host.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';ctx.setTransform(d,0,0,d,0,0);draw()}
-  // Project indexed vertices once per surface for picking and the software renderer.
-  // Projeta as superfícies para o renderizador 2D de compatibilidade.
+  // Projeta os vértices uma vez por superfície. A projeção é usada tanto na
+  // seleção por clique quanto no renderizador 2D de compatibilidade.
   function projectScene(w,h){
     const exploded=explosion>0,internal=cutaway>0;
     const selected=document.querySelector('.part-card.active')?.dataset.card;
@@ -352,8 +363,8 @@
   dragCanvas.addEventListener('pointercancel',()=>dragging=false);dragCanvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(1.55,zoom*(e.deltaY>0?.92:1.08)));scheduleDraw()},{passive:false});
   partCards.forEach(card=>card.addEventListener('click',scheduleDraw));host.classList.add('webgl-ready');
 
-  // Immersive WebXR renderer: camera passthrough is supplied by the XR device.
-  // Estado e controles específicos da sessão de realidade aumentada.
+  // Renderizador WebXR imersivo. A imagem da câmera é fornecida pelo dispositivo.
+  // A partir daqui ficam o estado e os controles específicos da sessão de AR.
   let xrSession=null, xrCanvas=null, xrGl=null;
   let immersiveArSupport=null;
   if(navigator.xr?.isSessionSupported)navigator.xr.isSessionSupported('immersive-ar').then(value=>{immersiveArSupport=value}).catch(()=>{immersiveArSupport=false});
@@ -393,7 +404,7 @@
       const box=element.getBoundingClientRect();
       const x=(event.clientX-box.left-box.width/2)/50;
       const y=(event.clientY-box.top-box.height/2)/50;
-      // Suppress slight horizontal drift near the vertical axis.
+      // Filtra pequenos desvios horizontais quando o gesto é quase vertical.
       const filteredX=lockVertical?Math.sign(x)*Math.max(0,Math.abs(x)-.36*Math.abs(y)):x;
       move(filteredX,y);
     }
@@ -512,8 +523,9 @@
     try{
       xrCanvas=document.createElement('canvas');xrGl=xrCanvas.getContext('webgl',{alpha:true,antialias:true})||xrCanvas.getContext('experimental-webgl',{alpha:true,antialias:true});if(!xrGl)throw Error('WebGL indisponível');
       const init={requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:document.getElementById('xrOverlay')}};
-      // requestSession must be called in the original button gesture; awaiting
-      // capability checks or context preparation first loses transient activation.
+      // requestSession precisa ser chamado durante o gesto original do botão.
+      // Esperar por verificações ou preparar o contexto antes disso perde a
+      // ativação temporária exigida pelo navegador.
       phase='abrir a sessão immersive-ar';
       const sessionRequest=navigator.xr.requestSession('immersive-ar',init);
       xrSession=await sessionRequest;window.motorXRSession=xrSession;
@@ -607,7 +619,8 @@
           if(floorScan && time-floorScan.last>250)floorScan=null;
           if(point){
             const [hitX,hitY,hitZ]=point;
-            // The hit moves across the same floor as the viewer moves. Compare only height.
+            // A leitura se desloca pelo mesmo piso que o observador. Por isso,
+            // a confirmação compara somente a altura da superfície.
             if(!floorScan || Math.abs(hitY-floorScan.height)>.045){
               floorScan={height:hitY,start:time,last:time,count:1};
             }else{
@@ -710,7 +723,8 @@
           }
           if(selected){
             const ghosts=parts.filter(part=>!part.active);
-            // Keep just the nearest ghost surface to avoid stacking translucent faces.
+            // Desenha primeiro a superfície fantasma mais próxima para evitar
+            // sobreposição excessiva de faces translúcidas.
             gl.colorMask(false,false,false,false);
             for(const part of ghosts)drawPart(part);
             gl.colorMask(true,true,true,true);

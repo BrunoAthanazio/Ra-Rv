@@ -166,6 +166,7 @@ h2 { margin: 0; font-size: 21px; }
 .focus-box { padding: 14px; border-left: 3px solid var(--blue); background: var(--blue-light); }
 .focus-box h3 { margin: 6px 0; font-size: 16px; }
 
+/* Controles exibidos sobre a câmera durante a sessão de realidade aumentada. */
 #xrOverlay { display: none; position: fixed; inset: 0; z-index: 10000; pointer-events: none; color: var(--white); }
 body.xr-active .shell, body.xr-active .header-band { display: none; }
 body.xr-active #xrOverlay { display: block; }
@@ -222,6 +223,7 @@ body.xr-active #xrOverlay { display: block; }
 body.xr-active:has(.xr-joysticks) :is(#xrHint, #xrPartInfo) { bottom: calc(env(safe-area-inset-bottom) + 202px); }
 #xrOverlay :focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
 
+/* Ajustes de layout para tablets e celulares. */
 @media (max-width: 1050px) {
   .shell { width: min(100% - 40px, 1440px); }
   .layout { gap: 16px; }
