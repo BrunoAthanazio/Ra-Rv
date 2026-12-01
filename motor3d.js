@@ -350,9 +350,13 @@
   dragCanvas.addEventListener('pointerup',event=>{
     event.stopPropagation();dragging=false;if(moved)return;
     const r=dragCanvas.getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top;
-    let pick=null,nearest=-Infinity;
+    const selected=document.querySelector('.part-card.active')?.dataset.card;
+    const inspection=['stator','rotor','shaft','bearings','fan'].includes(selected);
+    let pick=null,nearest=-Infinity,fallbackPick=null,fallbackDepth=-Infinity,shellPick=null,shellDepth=-Infinity;
     for(const {surface,points:p} of projectScene(r.width,r.height)){
-      if(transparent(surface.part))continue;
+      const component=componentForMesh[surface.part];
+      const shell=['housing','fanGuard','endcapL','endcapR'].includes(surface.part);
+      if(!inspection&&transparent(surface.part))continue;
       const ids=surface.indices;
       for(let i=0;i<ids.length;i+=3){
         const a=3*ids[i],b=3*ids[i+1],c=3*ids[i+2];
@@ -361,10 +365,13 @@
         const u=((x-p[a])*cy-(y-p[a+1])*cx)/det,v=(bx*(y-p[a+1])-by*(x-p[a]))/det;
         if(u<0||v<0||u+v>1)continue;
         const depth=(1-u-v)*p[a+2]+u*p[b+2]+v*p[c+2];
-        if(depth>nearest){nearest=depth;pick=componentForMesh[surface.part]}
+        if(inspection&&shell){if(depth>shellDepth){shellDepth=depth;shellPick=component}continue}
+        if(inspection&&component===selected){if(depth>fallbackDepth){fallbackDepth=depth;fallbackPick=component}continue}
+        if(depth>nearest){nearest=depth;pick=component}
       }
     }
-    if(pick)document.querySelector('[data-card="'+pick+'"]')?.click();
+    if(!pick)pick=fallbackPick||shellPick;
+    if(pick)document.querySelector("[data-card="+pick+"]")?.click();
   });
   document.getElementById('resetBtn').addEventListener('click',()=>{yaw=-.69;pitch=.20;zoom=1;scheduleDraw()});
   dragCanvas.addEventListener('pointercancel',()=>dragging=false);dragCanvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(1.55,zoom*(e.deltaY>0?.92:1.08)));scheduleDraw()},{passive:false});
@@ -574,12 +581,19 @@
         const matrix=ray.transform.matrix;
         const origin=inverseModel.transformPoint(new DOMPoint(matrix[12],matrix[13],matrix[14]));
         const direction=inverseModel.transformPoint(new DOMPoint(-matrix[8],-matrix[9],-matrix[10],0));
-        let distance=Infinity, picked=null;
+        let distance=Infinity, picked=null, fallbackDistance=Infinity, fallbackPick=null, shellDistance=Infinity, shellPick=null;
+        const inspection=['stator','rotor','shaft','bearings','fan'].includes(selected);
         for(const {item,off} of renderedParts){
+          const component=componentForMesh[item.part];
+          const shell=['housing','fanGuard','endcapL','endcapR'].includes(item.part);
           const localOrigin={x:origin.x-off[0],y:origin.y-off[1],z:origin.z-off[2]};
-          const hit=xrRayHit(item.vertices,item.indices,localOrigin,direction,distance);
-          if(hit<distance){distance=hit;picked=componentForMesh[item.part]}
+          const hit=xrRayHit(item.vertices,item.indices,localOrigin,direction,Infinity);
+          if(!Number.isFinite(hit))continue;
+          if(inspection&&shell){if(hit<shellDistance){shellDistance=hit;shellPick=component}continue}
+          if(inspection&&component===selected){if(hit<fallbackDistance){fallbackDistance=hit;fallbackPick=component}continue}
+          if(hit<distance){distance=hit;picked=component}
         }
+        if(!picked)picked=fallbackPick||shellPick;
         const previous=selected;
         selected=picked===previous?null:picked;
         if(selected)selectPart(selected);
