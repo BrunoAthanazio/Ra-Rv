@@ -17,6 +17,8 @@ O modelo foi criado em um projeto aberto pelo **Unity Hub**, editado no **Unity 
 
 ## Executar o visualizador
 
+Acesse a aplicação publicada em [ra-motor-explorer.vecel.app](https://ra-motor-explorer.vecel.app).
+
 1. Instale o Git e o Python 3, caso ainda não estejam disponíveis.
 2. No terminal, clone o repositório e inicie o servidor local na pasta que contém o `index.html`.
 
