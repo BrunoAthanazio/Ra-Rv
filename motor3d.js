@@ -62,6 +62,9 @@
   }
 
   function transparent(part){
+    const selected=document.querySelector('.part-card.active')?.dataset.card;
+    const xray=selected&&['stator','rotor','shaft','bearings','fan'].includes(selected);
+    if(xray&&componentForMesh[part]!==selected)return true;
     return cutaway>0 && ['housing','fanGuard','endcapL','endcapR'].includes(part);
   }
   
@@ -244,6 +247,7 @@
     if(glCanvas.width!==pw||glCanvas.height!==ph){glCanvas.width=pw;glCanvas.height=ph}
     const exploded=explosion>0,internal=cutaway>0;
     const selected=document.querySelector('.part-card.active')?.dataset.card;
+    const inspection=internal||['stator','rotor','shaft','bearings','fan'].includes(selected);
     const lightWidth=5.6+9.4*explosion;
     const shadowMode=internal?-1-explosion:explosion;
     if(lastShadowMode!==shadowMode){
@@ -268,10 +272,11 @@
     gl.uniform1f(u.floorPass,0);gl.disable(gl.BLEND);gl.depthMask(true);
     for(const shell of [false,true]){
       if(shell){gl.enable(gl.BLEND);gl.depthMask(false)}
-      gl.uniform1f(u.opacity,shell?1-.87*cutaway:1);
+      gl.uniform1f(u.opacity,shell?(inspection ? 0.13 : 1-.87*cutaway):1);
       for(const item of glParts){
-        if(transparent(item.part)!==shell)continue;
-        const hiddenCore=!exploded&&!internal&&['rotor','stator'].includes(item.part);
+        const shellPart=['housing','fanGuard','endcapL','endcapR'].includes(item.part);
+        if((inspection&&shellPart)!==shell)continue;
+        const hiddenCore=!exploded&&!inspection&&['rotor','stator'].includes(item.part);
         if(hiddenCore)continue;
         gl.uniform1f(u.selected,componentForMesh[item.part]===selected?1:0);
         renderPart(item,studio,partOffset(item.part));
@@ -279,7 +284,7 @@
     }
     // Ao selecionar o núcleo oculto na vista montada, mantém-se a sobreposição
     // de inspeção para que a peça continue visível.
-    if(!internal&&!exploded&&selected){
+    if(!exploded&&selected){
       // Mantém a peça selecionada legível mesmo quando outras malhas a cobrem.
       // Isso se aplica também ao eixo, rolamentos e ventilador.
       gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.opacity,.83);gl.uniform1f(u.selected,1);
@@ -294,12 +299,13 @@
   function projectScene(w,h){
     const exploded=explosion>0,internal=cutaway>0;
     const selected=document.querySelector('.part-card.active')?.dataset.card;
+    const inspection=internal||['stator','rotor','shaft','bearings','fan'].includes(selected);
     const scale=framing(w,h);
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const result=[];
     for(const surface of surfaces){
       const {part,vertices}=surface;
-      if(!exploded&&!internal&&['rotor','stator'].includes(part)&&selected!==part)continue;
+      if(!exploded&&!inspection&&['rotor','stator'].includes(part)&&selected!==part)continue;
       const off=partOffset(part), points=new Float32Array(vertices.length/2);
       for(let i=0,j=0;i<vertices.length;i+=6,j+=3){
         const x=vertices[i]+off[0],y=vertices[i+1]+off[1],z=vertices[i+2]+off[2];
@@ -323,11 +329,12 @@
         const n=2*a+3,level=Math.round(24*(.49+.58*Math.max(0,-.4*vertices[n]+.81*vertices[n+1]+.42*vertices[n+2])));
         const key=surface.name+':'+level;
         if(!colorCache.has(key))colorCache.set(key,'rgb('+rgb.map(v=>Math.min(255,Math.round(v*255*level/24))).join(',')+')');
-        faces.push({points,a,b,c,z:points[a+2]+points[b+2]+points[c+2],alpha:transparent(part)?1-.84*cutaway:1,
+        const isSelected=componentForMesh[part]===selected;
+        faces.push({points,a,b,c,z:points[a+2]+points[b+2]+points[c+2],alpha:isSelected?.83:transparent(part)?(cutaway>0?1-.84*cutaway:.2):1,selected:isSelected,
           color:componentForMesh[part]===selected?'#559fcb':colorCache.get(key)});
       }
     }
-    faces.sort((a,b)=>a.z-b.z);
+    faces.sort((a,b)=>Number(a.selected)-Number(b.selected)||a.z-b.z);
     for(const f of faces){
       const {points:p,a,b,c}=f;ctx.globalAlpha=f.alpha;ctx.fillStyle=f.color;ctx.beginPath();
       ctx.moveTo(p[a],p[a+1]);ctx.lineTo(p[b],p[b+1]);ctx.lineTo(p[c],p[c+1]);ctx.closePath();ctx.fill();
