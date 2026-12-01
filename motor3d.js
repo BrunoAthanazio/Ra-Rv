@@ -12,6 +12,7 @@
   const stage = document.querySelector('#stage');
   const partCards = document.querySelectorAll('.part-card');
   let yaw = -.69, pitch = .20, zoom = 1, dragging = false, moved = false, sx = 0, sy = 0, lx = 0, ly = 0;
+  const pointers=new Map();let pinchDistance=0;
   const status=document.createElement('span');
   status.className='model-status';status.setAttribute('role','status');
   status.textContent='Carregando motor W22…';host.append(status);
@@ -345,8 +346,8 @@
   new ResizeObserver(resize).observe(host);resize();new MutationObserver(changeView).observe(stage,{attributes:true,attributeFilter:['class']});
   // Seleciona o canvas ativo e conecta gestos, seleção e controles do modelo.
   const dragCanvas=glProgram?glCanvas:canvas;
-  dragCanvas.addEventListener('pointerdown',e=>{e.stopPropagation();dragging=true;moved=false;sx=lx=e.clientX;sy=ly=e.clientY;dragCanvas.setPointerCapture(e.pointerId)});
-  dragCanvas.addEventListener('pointermove',e=>{e.stopPropagation();if(!dragging)return;yaw-=(e.clientX-lx)*.009;pitch=Math.max(-.55,Math.min(.55,pitch+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY;if(Math.hypot(e.clientX-sx,e.clientY-sy)>5)moved=true;scheduleDraw()});
+  dragCanvas.addEventListener('pointerdown',e=>{e.stopPropagation();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dragCanvas.setPointerCapture(e.pointerId);if(pointers.size===1){dragging=true;moved=false;sx=lx=e.clientX;sy=ly=e.clientY}else if(pointers.size===2){dragging=false;const [a,b]=[...pointers.values()];pinchDistance=Math.hypot(a.x-b.x,a.y-b.y)}});
+  dragCanvas.addEventListener('pointermove',e=>{e.stopPropagation();if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2){const [a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);if(pinchDistance>0)zoom=Math.max(.72,Math.min(1.55,zoom*distance/pinchDistance));pinchDistance=distance;moved=true;scheduleDraw();return}if(!dragging)return;yaw-=(e.clientX-lx)*.009;pitch=Math.max(-.55,Math.min(.55,pitch+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY;if(Math.hypot(e.clientX-sx,e.clientY-sy)>5)moved=true;scheduleDraw()});
   dragCanvas.addEventListener('pointerup',event=>{
     event.stopPropagation();dragging=false;if(moved)return;
     const r=dragCanvas.getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top;
@@ -374,7 +375,7 @@
     if(pick)document.querySelector("[data-card="+pick+"]")?.click();
   });
   document.getElementById('resetBtn').addEventListener('click',()=>{yaw=-.69;pitch=.20;zoom=1;scheduleDraw()});
-  dragCanvas.addEventListener('pointercancel',()=>dragging=false);dragCanvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(1.55,zoom*(e.deltaY>0?.92:1.08)));scheduleDraw()},{passive:false});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])dragCanvas.addEventListener(type,e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDistance=0;dragging=pointers.size===1});dragCanvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(1.55,zoom*(e.deltaY>0?.92:1.08)));scheduleDraw()},{passive:false});
   partCards.forEach(card=>card.addEventListener('click',scheduleDraw));host.classList.add('webgl-ready');
 
   // Renderizador WebXR imersivo. A imagem da câmera é fornecida pelo dispositivo.
