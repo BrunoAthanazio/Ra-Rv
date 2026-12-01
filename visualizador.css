@@ -18,7 +18,7 @@
 /* Estrutura geral, cabeçalho e tipografia. */
 * { box-sizing: border-box; }
 body { margin: 0; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button, select { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, a:focus-visible, .part-list:focus-visible {
   outline: 3px solid var(--blue-dark);
   outline-offset: 3px;
@@ -37,6 +37,8 @@ button:focus-visible, a:focus-visible, .part-list:focus-visible {
   padding-block: 32px 48px;
 }
 .title-row { grid-area: title; }
+.motor-picker-label { margin-left: 8px; color: var(--muted); font-size: 13px; }
+#motorPicker { min-height: 40px; margin-left: 8px; padding: 6px 32px 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--white); color: var(--ink); font-weight: 700; }
 .eyebrow, .focus-label {
   color: var(--blue-dark);
   font-size: 12px;
@@ -260,3 +262,11 @@ body.xr-active:has(.xr-joysticks) :is(#xrHint, #xrPartInfo) { bottom: calc(env(s
 @media (prefers-reduced-motion: reduce) {
   .part, .part-card, .toast { transition: none; }
 }
+
+.part-group { margin: 0 0 7px; }
+.part-group > summary { display: block; list-style: none; cursor: pointer; }
+.part-group > summary::-webkit-details-marker { display: none; }
+.part-group > summary::after { content: ' +'; color: var(--muted); font-weight: 700; }
+.part-group[open] > summary::after { content: ' −'; }
+.part-children { display: grid; gap: 5px; margin: 5px 0 8px 10px; padding-left: 8px; border-left: 2px solid var(--line); }
+.part-list .part-child { min-height: 38px; padding: 7px 10px; box-shadow: none; font-size: 13px; }
