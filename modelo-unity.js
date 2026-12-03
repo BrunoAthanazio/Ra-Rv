@@ -61,6 +61,7 @@ async function carregarMotorW22(url) {
     'terminal-box':'terminal-box', 'terminal-lid':'terminal-lid', terminals:'terminals'
   };
 
+  //  
   const scale = 0.70;
   const surfaces = [];
   const offsets = {};
