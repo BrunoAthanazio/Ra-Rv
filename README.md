@@ -48,7 +48,7 @@ Use um navegador compatível com **WebXR immersive-ar**, **Hit Test** e **DOM Ov
 
 1. Toque em **Ver no meu espaço**, conceda as permissões solicitadas e aponte a câmera para uma área plana do piso.
 2. Aguarde o motor aparecer. O scanner confirma uma superfície quase horizontal com pelo menos três leituras de altura compatível ao longo de no mínimo 90 ms. O ponto lido pode se deslocar pelo piso durante a confirmação. Depois de posicionar o motor, o site encerra o hit-test e usa a posição escolhida como referência durante a sessão.
-3. Arraste com um dedo para mover o motor sobre o piso. Afaste ou aproxime dois dedos para ajustar o zoom.
+3. Comece o arraste fora do motor para movê-lo sobre o piso. Para girá-lo no próprio eixo vertical, inicie o toque sobre o motor e arraste para o lado. Afaste ou aproxime dois dedos para ajustar o zoom.
 4. Toque em uma peça para ver seus detalhes. Toque de novo na peça ou em uma área vazia para limpar a seleção. O modo raio-X segue as regras de transparência e oclusão do visualizador 3D.
 5. Abra **Controles** para escolher a vista **Montado**, **Explodido** ou **Interno**, ajustar o zoom, o giro ou a altura e selecionar uma peça pela lista.
 6. Use **Reiniciar** para restaurar a vista montada, o zoom, o giro e a posição inicial no piso detectado. Use **Sair da RA** para encerrar a sessão.
