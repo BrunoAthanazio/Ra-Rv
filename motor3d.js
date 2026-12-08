@@ -653,18 +653,19 @@
   let xrSession=null, xrStarting=false;
   let immersiveArSupport=null;
   if(navigator.xr?.isSessionSupported)navigator.xr.isSessionSupported('immersive-ar').then(value=>{immersiveArSupport=value}).catch(()=>{immersiveArSupport=false});
-  const xrMenu=document.getElementById('xrMenu'),xrExplode=document.getElementById('xrExplode');
+  const xrMenu=document.getElementById('xrMenu'),xrExplode=document.getElementById('xrExplode'),xrPlace=document.getElementById('xrPlace');
   const xrComponent=document.getElementById('xrComponent'),xrZoom=document.getElementById('xrZoom');
   const xrTouch=document.getElementById('xrTouch'),xrRotation=document.getElementById('xrRotation'),xrHeight=document.getElementById('xrHeight');
   const xrViews=document.querySelectorAll('[data-xr-view]');
   const xrPartCards=[...partCards];
-  xrPartCards.forEach((card,index)=>{
+  const xrPartLabels=xrPartCards.map((card,index)=>{
     const label=card.querySelector('strong')?.textContent||card.firstChild.textContent;
     xrComponent.add(new Option(label.trim(),String(index)));
+    return label.trim();
   });
   const xrHint=document.getElementById('xrHint'), xrPartInfo=document.getElementById('xrPartInfo');
   const xrPartName=document.getElementById('xrPartName'), xrPartDescription=document.getElementById('xrPartDescription');
-  for(const id of ['xrExit','xrExplode','xrMenu']){
+  for(const id of ['xrExit','xrExplode','xrPlace','xrMenu']){
     document.getElementById(id).addEventListener('beforexrselect',event=>event.preventDefault());
   }
   function syncXrView(){
@@ -763,7 +764,7 @@
   async function startXR(){
     if(xrStarting||xrSession)return;
     if(!navigator.xr){notify('WebXR não está disponível neste navegador. Abra o link em um navegador compatível com AR.');return}
-    if(immersiveArSupport===false){notify('O Chrome não está oferecendo sessões WebXR AR neste tablet. Confira o Google Play Services para AR e as permissões do Chrome.');return}
+    if(immersiveArSupport===false){notify('Este navegador não está oferecendo realidade aumentada imersiva. Abra o site em um navegador WebXR com suporte a RA.');return}
     let phase='preparar o contexto gráfico';
     let controls;
     xrStarting=true;
@@ -771,7 +772,7 @@
       const xrCanvas=document.createElement('canvas');
       const gl=xrCanvas.getContext('webgl',{alpha:true,antialias:true})||xrCanvas.getContext('experimental-webgl',{alpha:true,antialias:true});
       if(!gl)throw Error('WebGL indisponível');
-      const init={requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:document.getElementById('xrOverlay')}};
+      const init={optionalFeatures:['local-floor','hit-test','dom-overlay','hand-tracking'],domOverlay:{root:document.getElementById('xrOverlay')}};
       // requestSession precisa ser chamado durante o gesto original do botão.
       // Aguarda a preparação assíncrona do contexto somente após a solicitação.
       phase='abrir a sessão immersive-ar';
@@ -787,16 +788,29 @@
       phase='criar a camada de imagem AR';
       const layer=new XRWebGLLayer(xrSession,gl,{alpha:true,antialias:true});xrSession.updateRenderState({baseLayer:layer});
       phase='obter a referência espacial';
-      let referenceSpace;
-      try{referenceSpace=await xrSession.requestReferenceSpace('local-floor')}
-      catch(error){if(error?.name!=='NotSupportedError')throw error;referenceSpace=await xrSession.requestReferenceSpace('local')}
-      phase='iniciar o hit-test';
-      const viewerSpace=await xrSession.requestReferenceSpace('viewer');const hitSource=await xrSession.requestHitTestSource({space:viewerSpace});
-      phase='preparar a interface AR';
       const session=xrSession;
-      const screenGestures=!session.domOverlayState||session.domOverlayState.type==='screen';
-      let placed=null, inverseModel=null, renderedParts=[], selected=null, selectedMesh=null;
-      let floorScan=null, screenView=null, offsetX=0, offsetZ=0;
+      let referenceSpace, hasFloorSpace=true;
+      try{referenceSpace=await xrSession.requestReferenceSpace('local-floor')}
+      catch(error){
+        if(error?.name!=='NotSupportedError')throw error;
+        hasFloorSpace=false;
+        referenceSpace=await xrSession.requestReferenceSpace('local');
+      }
+      phase='iniciar o hit-test';
+      let hitSource=null;
+      if(session.requestHitTestSource){
+        const viewerSpace=await session.requestReferenceSpace('viewer');
+        try{hitSource=await session.requestHitTestSource({space:viewerSpace})}
+        catch(error){if(!['NotSupportedError','NotAllowedError'].includes(error?.name))throw error}
+      }
+      phase='preparar a interface AR';
+      const hasTrackedInput=()=>Array.from(session.inputSources||[]).some(source=>source.targetRayMode==='tracked-pointer');
+      let screenGestures=session.domOverlayState?.type==='screen'&&!hasTrackedInput();
+      let spatialUi=screenGestures?null:createSpatialXrUi(gl,programInfo,multiply4);
+      let placed=null, homePlacement=null, inverseModel=null, renderedParts=[], selected=null, selectedMesh=null;
+      let floorScan=null, floorY=hasFloorSpace?0:null, estimatedFloorY=null, scanStart=null, screenView=null, viewerMatrix=null;
+      let offsetX=0, offsetZ=0, spatialYaw=0, spatialZoom=1, spatialHeight=0, previousFrameTime=null;
+      let positioning=true, partsPage=false, page=0, aimingAtPanel=false;
       const gesturePointers=new Map();
       const dragThreshold=6;
       let dragged=false, pinch=null, rotationDrag=null;
@@ -812,6 +826,8 @@
       function resetTransform(){
         clearGesture();
         offsetX=offsetZ=0;
+        spatialYaw=spatialHeight=0;
+        spatialZoom=1;
         xrZoom.value='1';
         xrRotation.value=xrHeight.value='0';
       }
@@ -844,21 +860,115 @@
         xrComponent.value=index<0?'':String(index);
         updateXrDetails();
       }
+      function selectXrCard(card){
+        setXrSelection(card?.dataset.card||null,card?.dataset.mesh||null);
+      }
+      function resetXrScene(){
+        resetTransform();
+        placed=homePlacement;
+        positioning=!placed;
+        setXrSelection();
+        selectXrView('assembled');
+        xrMenu.open=false;
+      }
+      function placeMotor(x,y,z){
+        placed=translate4(x,y,z);
+        homePlacement??=placed;
+        offsetX=offsetZ=0;
+        positioning=false;
+        hitSource?.cancel();
+        hitSource=null;
+        xrPlace.hidden=true;
+        xrExplode.hidden=false;
+        xrHint.textContent=selectionHint;
+        updateXrDetails();
+      }
+      function viewerHeading(){
+        return Math.atan2(-viewerMatrix[2],viewerMatrix[0]);
+      }
+      function floorLevel(){
+        return floorY??estimatedFloorY;
+      }
+      function placeAhead(){
+        if(!viewerMatrix)return;
+        const heading=viewerHeading();
+        placeMotor(viewerMatrix[12]-1.8*Math.sin(heading),floorLevel(),viewerMatrix[14]-1.8*Math.cos(heading));
+      }
+      function hitFloor(ray){
+        if(!viewerMatrix||ray.direction.y>=-.02)return null;
+        const y=floorLevel(), distance=(y-ray.origin.y)/ray.direction.y;
+        if(distance<.35||distance>8)return null;
+        return {distance,point:[ray.origin.x+ray.direction.x*distance,y,ray.origin.z+ray.direction.z*distance]};
+      }
+      function setSpatialYaw(value){
+        spatialYaw=((value+180)%360+360)%360-180;
+      }
+      function setSpatialZoom(value){
+        spatialZoom=Math.max(Number(xrZoom.min),Math.min(Number(xrZoom.max),value));
+      }
+      function actOnPanel(action){
+        if(action?.startsWith('part-')){
+          selectXrCard(xrPartCards[Number(action.slice(5))]);
+          return;
+        }
+        switch(action){
+          case 'assembled':
+          case 'exploded':
+          case 'internal': selectXrView(action); break;
+          case 'controls': partsPage=false; break;
+          case 'parts': partsPage=true; break;
+          case 'previous-page': page=Math.max(0,page-1); break;
+          case 'next-page': page=Math.min(Math.ceil(xrPartCards.length/spatialUi.pageSize)-1,page+1); break;
+          case 'place': positioning=true; break;
+          case 'cancel-place': positioning=false; break;
+          case 'place-ahead': placeAhead(); break;
+          case 'clear': setXrSelection(); break;
+          case 'rotate-left': setSpatialYaw(spatialYaw-15); break;
+          case 'rotate-right': setSpatialYaw(spatialYaw+15); break;
+          case 'zoom-out': setSpatialZoom(spatialZoom-.1); break;
+          case 'zoom-in': setSpatialZoom(spatialZoom+.1); break;
+          case 'lower': spatialHeight=Math.max(0,spatialHeight-.1); break;
+          case 'raise': spatialHeight=Math.min(2,spatialHeight+.1); break;
+          case 'reset': resetXrScene(); break;
+          case 'exit': session.end(); break;
+        }
+      }
+      function rayFromPose(pose){
+        const m=pose.transform.matrix;
+        return {origin:new DOMPoint(m[12],m[13],m[14]),direction:new DOMPoint(-m[8],-m[9],-m[10],0)};
+      }
+      function stickAxis(value=0){
+        const magnitude=Math.abs(value);
+        return magnitude>.18?Math.sign(value)*(magnitude-.18)/.82:0;
+      }
+      function updateSpatialTransform(inputSources,dt){
+        if(positioning||!placed)return;
+        const heading=viewerHeading(), c=Math.cos(heading), s=Math.sin(heading);
+        for(const input of inputSources){
+          if(input.gamepad?.mapping!=='xr-standard')continue;
+          const x=stickAxis(input.gamepad.axes[2]), y=stickAxis(input.gamepad.axes[3]);
+          if(input.handedness==='left'){
+            offsetX+=(c*x+s*y)*.85*dt;
+            offsetZ+=(-s*x+c*y)*.85*dt;
+          }else{
+            if(x)setSpatialYaw(spatialYaw+x*100*dt);
+            if(y)setSpatialZoom(spatialZoom-y*.65*dt);
+          }
+        }
+      }
       const activeCard=document.querySelector('.part-card.active');
       setXrSelection(activeCard?.dataset.card||null,window.selectedMeshId||null);
       controls=new AbortController();
       const listenerOptions={signal:controls.signal};
       xrComponent.addEventListener('change',()=>{
         const card=xrComponent.value===''?null:xrPartCards[Number(xrComponent.value)];
-        setXrSelection(card?.dataset.card||null,card?.dataset.mesh||null);
+        selectXrCard(card);
         xrMenu.open=false;
       },listenerOptions);
-      document.getElementById('xrReset').addEventListener('click',()=>{
-        resetTransform();
-        setXrSelection();
-        selectXrView('assembled');
-        xrMenu.open=false;
-      },listenerOptions);
+      document.getElementById('xrReset').addEventListener('click',resetXrScene,listenerOptions);
+      xrPlace.hidden=true;
+      xrExplode.hidden=false;
+      xrPlace.addEventListener('click',placeAhead,listenerOptions);
       function hitTestXr(worldOrigin,worldDirection,anyHit=false){
         if(!inverseModel)return null;
         const origin=inverseModel.transformPoint(worldOrigin);
@@ -887,11 +997,19 @@
         else setXrSelection(component||null,mesh);
       }
       session.addEventListener('select',event=>{
+        if(!viewerMatrix)return;
         if(screenGestures&&event.inputSource.targetRayMode==='screen')return;
-        const ray=event.frame.getPose(event.inputSource.targetRaySpace,referenceSpace);
-        if(!ray)return;
-        const matrix=ray.transform.matrix;
-        pickFromRay(new DOMPoint(matrix[12],matrix[13],matrix[14]),new DOMPoint(-matrix[8],-matrix[9],-matrix[10],0));
+        const pose=event.frame.getPose(event.inputSource.targetRaySpace,referenceSpace);
+        if(!pose)return;
+        const ray=rayFromPose(pose);
+        const panelHit=spatialUi?.hit(ray);
+        if(panelHit){actOnPanel(panelHit.action);return}
+        if(!screenGestures&&positioning){
+          const floorHit=hitFloor(ray);
+          if(floorHit)placeMotor(...floorHit.point);
+          return;
+        }
+        pickFromRay(ray.origin,ray.direction);
       },listenerOptions);
       function screenRay(point,bounds){
         const ndcX=2*(point.x-bounds.left)/bounds.width-1;
@@ -937,7 +1055,7 @@
         // O DOM interpreta o gesto completo antes de decidir se houve um toque.
         xrTouch.addEventListener('beforexrselect',event=>event.preventDefault(),listenerOptions);
         xrTouch.addEventListener('pointerdown',event=>{
-          if(event.button!==0||!screenView||gesturePointers.size===2)return;
+          if(event.button!==0||!screenGestures||!screenView||gesturePointers.size===2)return;
           const point=pointFromEvent(event);
           gesturePointers.set(event.pointerId,point);
           xrTouch.setPointerCapture(event.pointerId);
@@ -986,6 +1104,7 @@
         }
       }
       document.body.classList.add('xr-active');
+      document.body.classList.toggle('xr-spatial',!screenGestures);
       gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
       gl.depthFunc(gl.LEQUAL);
       gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
@@ -994,7 +1113,8 @@
         controls.abort();
         xrMenu.open=false;
         clearGesture();
-        document.body.classList.remove('xr-active');
+        spatialUi?.dispose();
+        document.body.classList.remove('xr-active','xr-spatial');
         arButton.textContent='Ver no meu espaço';
         xrSession=null;window.motorXRSession=null;scheduleDraw();
       },{once:true});
@@ -1004,15 +1124,28 @@
         session.requestAnimationFrame(frame);
         const pose=xrFrame.getViewerPose(referenceSpace);
         if(!pose){
-          inverseModel=null;screenView=null;floorScan=null;
+          inverseModel=null;screenView=null;floorScan=null;viewerMatrix=null;previousFrameTime=null;
           clearGesture();
           return;
         }
+        viewerMatrix=pose.transform.matrix;
+        estimatedFloorY??=viewerMatrix[13]-1.35;
+        const inputs=Array.from(session.inputSources||[]);
+        if(screenGestures&&hasTrackedInput()){
+          clearGesture();
+          screenView=null;
+          spatialYaw=xrRotation.valueAsNumber;spatialZoom=xrZoom.valueAsNumber;spatialHeight=xrHeight.valueAsNumber;
+          screenGestures=false;
+          spatialUi=createSpatialXrUi(gl,programInfo,multiply4);
+          document.body.classList.add('xr-spatial');
+        }
+        const dt=previousFrameTime===null?0:Math.min(.05,Math.max(0,(time-previousFrameTime)/1000));
+        previousFrameTime=time;
         advanceView(performance.now());
         const xraySelection=isInternalSelection(selected,selectedMesh);
         const inspection=cutaway>0||xraySelection;
         const highlightOnly=isIC611||(selectedMotor==='w50'&&ventilationShellParts.has(selectedMesh));
-        if(!placed){
+        if(!placed&&hitSource){
           let point=null;
           for(const hit of xrFrame.getHitTestResults(hitSource)){
             const hitPose=hit.getPose(referenceSpace);
@@ -1031,21 +1164,60 @@
               floorScan.count++;
               floorScan.height+=(hitY-floorScan.height)/floorScan.count;
               if(floorScan.count>=3 && time-floorScan.start>=90){
-                placed=translate4(hitX,floorScan.height,hitZ);
-                hitSource.cancel();
-                updateXrDetails();
+                if(!hasFloorSpace)floorY=floorScan.height;
+                if(screenGestures)placeMotor(hitX,floorScan.height,hitZ);
+                else{
+                  hitSource.cancel();
+                  hitSource=null;
+                }
               }
             }
           }
           const hint=placed?selectionHint:floorScan?scanningHint:placementHint;
           if(xrHint.textContent!==hint)xrHint.textContent=hint;
         }
+        if(screenGestures&&!placed){
+          scanStart??=time;
+          const canPlaceAhead=!hitSource||time-scanStart>=2600;
+          xrPlace.hidden=!canPlaceAhead;
+          xrExplode.hidden=canPlaceAhead;
+          if(!hitSource)xrHint.textContent='Use Colocar à frente para posicionar o motor.';
+        }
+        let rays=[], hover=null;
+        if(spatialUi){
+          updateSpatialTransform(inputs,dt);
+          spatialUi.updateAnchor(viewerMatrix,aimingAtPanel);
+          const detail=getPartDetails(selected,selectedMesh);
+          spatialUi.setContent({
+            title:'WEG '+motorTitle,
+            view:stage.classList.contains('exploded')?'exploded':stage.classList.contains('internal')?'internal':'assembled',
+            placing:positioning, placed:Boolean(placed), floorEstimated:floorY===null,
+            partsPage,page,labels:xrPartLabels,
+            selectedIndex:xrComponent.selectedIndex-1,
+            partName:detail?xrComponent.selectedOptions[0].text:'',
+            partText:detail?.text||''
+          });
+          aimingAtPanel=false;
+          for(const input of inputs){
+            const inputPose=xrFrame.getPose(input.targetRaySpace,referenceSpace);
+            if(!inputPose)continue;
+            const ray=rayFromPose(inputPose);
+            const panelHit=spatialUi.hit(ray);
+            const floorHit=!panelHit&&positioning?hitFloor(ray):null;
+            if(panelHit){
+              aimingAtPanel=true;
+              hover??=panelHit.action;
+            }
+            rays.push({...ray,distance:panelHit?.distance??floorHit?.distance??3.5,floorPoint:floorHit?.point});
+          }
+        }
         let model=null, groundModel=null;
-        const height=xrHeight.valueAsNumber;
+        const height=screenGestures?xrHeight.valueAsNumber:spatialHeight;
         if(placed){
-          const yaw=xrRotation.valueAsNumber*Math.PI/180;
+          const yaw=(screenGestures?xrRotation.valueAsNumber:spatialYaw)*Math.PI/180;
+          const zoom=screenGestures?xrZoom.valueAsNumber:spatialZoom;
           const anchored=multiply4(translate4(offsetX,0,offsetZ),placed);
-          groundModel=multiply4(anchored,multiply4(rotateY4(yaw),multiply4(scale4(.25*xrZoom.valueAsNumber),translate4(0,-floor,0))));
+          groundModel=multiply4(anchored,multiply4(rotateY4(yaw),multiply4(scale4(.25*zoom),translate4(0,-floor,0))));
           model=multiply4(translate4(0,height,0),groundModel);
         }
         if(model){
@@ -1064,10 +1236,14 @@
           const vp=layer.getViewport(view);
           gl.viewport(vp.x,vp.y,vp.width,vp.height);gl.scissor(vp.x,vp.y,vp.width,vp.height);
           gl.enable(gl.SCISSOR_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-          if(!model)continue;
           const viewMatrix=view.transform.inverse.matrix;
-          const modelView=multiply4(viewMatrix,model);
           const projection=view.projectionMatrix;
+          const viewProjection=spatialUi?multiply4(projection,viewMatrix):null;
+          if(!model){
+            spatialUi?.draw(viewProjection,rays,hover);
+            continue;
+          }
+          const modelView=multiply4(viewMatrix,model);
 
           const shadowTransform=translate4(.18,floor+.003,-.12);
           shadowTransform[0]=2.8+4.1*explosion;
@@ -1159,9 +1335,22 @@
               }
             });
           }
+          spatialUi?.draw(viewProjection,rays,hover);
         }
       });
-    }catch(error){console.error(`Falha ao ${phase}:`,error);document.body.classList.remove('xr-active');if(xrSession){try{await xrSession.end()}catch{}}xrSession=null;window.motorXRSession=null;const name=error?.name||'Erro';let message;if(name==='NotAllowedError')message='A sessão foi bloqueada. Permita a câmera para este site nas configurações do Chrome e tente novamente.';else if(name==='NotSupportedError'&&phase==='abrir a sessão immersive-ar')message='O Chrome não abriu a sessão AR. Confirme se o Google Play Services para AR está instalado e atualizado.';else if(name==='NotSupportedError'&&phase==='iniciar o hit-test')message='A sessão AR abriu, mas o Chrome não disponibilizou o hit-test. Confira as atualizações do Chrome e do Google Play Services para AR.';else if(name==='SecurityError')message='Abra o protótipo pelo link HTTPS e inicie a sessão pelo botão.';else message=`Falha ao ${phase} (${name}): ${error?.message||'tente atualizar o Chrome e o Google Play Services para AR.'}`;notify(message);}
+    }catch(error){
+      console.error(`Falha ao ${phase}:`,error);
+      document.body.classList.remove('xr-active','xr-spatial');
+      if(xrSession){try{await xrSession.end()}catch{}}
+      xrSession=null;window.motorXRSession=null;
+      const name=error?.name||'Erro';
+      let message;
+      if(name==='NotAllowedError')message='A sessão foi bloqueada. Confira as permissões de realidade aumentada no navegador.';
+      else if(name==='NotSupportedError'&&phase==='abrir a sessão immersive-ar')message='O navegador não conseguiu abrir uma sessão de RA imersiva.';
+      else if(name==='SecurityError')message='Abra o protótipo pelo link HTTPS e inicie a sessão pelo botão.';
+      else message=`Falha ao ${phase} (${name}): ${error?.message||'tente novamente em um navegador compatível com RA.'}`;
+      notify(message);
+    }
     finally{
       if(!xrSession)controls?.abort();
       xrStarting=false;
