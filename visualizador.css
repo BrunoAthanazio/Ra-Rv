@@ -193,6 +193,7 @@ body.xr-active #xrOverlay { display: block; }
 .xr-menu-panel .view-btn { flex: 1; padding-inline: 6px; }
 .xr-menu-panel label { font-size: 13px; font-weight: 700; }
 #xrComponent { width: 100%; min-height: 44px; padding: 6px; border-radius: 4px; }
+#xrComponent, #xrComponent option { color: var(--blue-dark); background-color: var(--white); }
 #xrZoom { width: 100%; min-height: 32px; margin: 0; accent-color: #68c4ff; }
 #xrHint, #xrPartInfo { bottom: calc(env(safe-area-inset-bottom) + 112px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); padding: 10px 12px; font-size: 13px; }
 #xrHint { text-align: center; }
