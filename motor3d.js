@@ -799,7 +799,7 @@
       let floorScan=null, screenView=null, offsetX=0, offsetZ=0;
       const gesturePointers=new Map();
       const dragThreshold=6;
-      let dragged=false, pinch=null;
+      let dragged=false, pinch=null, rotationDrag=null;
       function clearGesture(){
         for(const id of gesturePointers.keys()){
           if(xrTouch.hasPointerCapture(id))xrTouch.releasePointerCapture(id);
@@ -807,6 +807,7 @@
         gesturePointers.clear();
         dragged=false;
         pinch=null;
+        rotationDrag=null;
       }
       function resetTransform(){
         clearGesture();
@@ -820,7 +821,7 @@
       const placementHint='Aponte a câmera para uma área plana do piso.';
       const scanningHint='Piso detectado. Posicionando o motor…';
       const selectionHint=screenGestures
-        ?'Arraste para mover · Pinça para zoom · Toque para selecionar'
+        ?'Arraste no motor para girar ou fora dele para mover. Use pinça para zoom.'
         :'Aponte para uma peça para selecioná-la.';
       xrHint.textContent=placementHint;
       function updateXrDetails(){
@@ -858,8 +859,8 @@
         selectXrView('assembled');
         xrMenu.open=false;
       },listenerOptions);
-      function pickFromRay(worldOrigin,worldDirection){
-        if(!inverseModel)return;
+      function hitTestXr(worldOrigin,worldDirection,anyHit=false){
+        if(!inverseModel)return null;
         const origin=inverseModel.transformPoint(worldOrigin);
         const direction=inverseModel.transformPoint(worldDirection);
         let distance=Infinity, picked=null, fallbackDistance=Infinity, fallbackPick=null, shellDistance=Infinity, shellPick=null;
@@ -867,15 +868,19 @@
         const inspection=cutaway>0||xraySelection;
         const prioritizeOtherParts=xraySelection&&!respectsInternalDepth(selected);
         for(const {item,off} of renderedParts){
-          const shell=isInspectionCover(item.part,selected);
           const localOrigin={x:origin.x-off[0],y:origin.y-off[1],z:origin.z-off[2]};
           const hit=xrRayHit(item.vertices,item.indices,localOrigin,direction,Infinity);
           if(!Number.isFinite(hit))continue;
-          if(inspection&&shell){if(hit<shellDistance){shellDistance=hit;shellPick=item.part}continue}
+          if(anyHit)return item.part;
+          if(inspection&&isInspectionCover(item.part,selected)){if(hit<shellDistance){shellDistance=hit;shellPick=item.part}continue}
           if(prioritizeOtherParts&&meshIsSelected(item.part,selected,selectedMesh)){if(hit<fallbackDistance){fallbackDistance=hit;fallbackPick=item.part}continue}
           if(hit<distance){distance=hit;picked=item.part}
         }
-        if(!picked)picked=fallbackPick||shellPick;
+        return picked||fallbackPick||shellPick;
+      }
+      function pickFromRay(worldOrigin,worldDirection){
+        if(!inverseModel)return;
+        const picked=hitTestXr(worldOrigin,worldDirection);
         const component=componentForMesh[picked];
         const mesh=meshCards.has(picked)?picked:null;
         if(component===selected&&mesh===selectedMesh)setXrSelection();
@@ -895,6 +900,11 @@
         const world=screenView.camera.transformPoint(new DOMPoint(near.x,near.y,near.z,0));
         const length=Math.hypot(world.x,world.y,world.z);
         return new DOMPoint(world.x/length,world.y/length,world.z/length,0);
+      }
+      function startSingleFingerDrag(point){
+        const bounds=xrTouch.getBoundingClientRect();
+        const touchesMotor=hitTestXr(screenView.origin,screenRay(point,bounds),true);
+        rotationDrag=touchesMotor?{x:point.x,degrees:xrRotation.valueAsNumber,width:bounds.width}:null;
       }
       function dragMotor(from,to){
         const bounds=xrTouch.getBoundingClientRect();
@@ -928,12 +938,13 @@
         xrTouch.addEventListener('beforexrselect',event=>event.preventDefault(),listenerOptions);
         xrTouch.addEventListener('pointerdown',event=>{
           if(event.button!==0||!screenView||gesturePointers.size===2)return;
-          gesturePointers.set(event.pointerId,pointFromEvent(event));
+          const point=pointFromEvent(event);
+          gesturePointers.set(event.pointerId,point);
           xrTouch.setPointerCapture(event.pointerId);
           if(gesturePointers.size===2){
             dragged=true;
             pinch={distance:pinchDistance(),zoom:xrZoom.valueAsNumber};
-          }
+          }else startSingleFingerDrag(point);
         },listenerOptions);
         xrTouch.addEventListener('pointermove',event=>{
           const previous=gesturePointers.get(event.pointerId);
@@ -946,6 +957,9 @@
             const distance=pinchDistance();
             if(pinch.distance>=1)xrZoom.valueAsNumber=pinch.zoom*distance/pinch.distance;
             else if(distance>=1)pinch.distance=distance;
+          }else if(rotationDrag){
+            const degrees=rotationDrag.degrees+360*(point.x-rotationDrag.x)/rotationDrag.width;
+            xrRotation.valueAsNumber=((degrees+180)%360+360)%360-180;
           }else dragMotor(previous,point);
         },listenerOptions);
         function endPointer(event){
@@ -955,7 +969,13 @@
           const tap=event.type==='pointerup'&&!dragged&&Math.hypot(point.x-previous.x,point.y-previous.y)<dragThreshold;
           gesturePointers.delete(event.pointerId);
           pinch=null;
-          if(!gesturePointers.size)dragged=false;
+          if(!gesturePointers.size){
+            dragged=false;
+            rotationDrag=null;
+          }else if(screenView){
+            // Retoma o arraste a partir do dedo que ficou depois da pinça.
+            startSingleFingerDrag(gesturePointers.values().next().value);
+          }
           if(tap&&screenView){
             const direction=screenRay(point,xrTouch.getBoundingClientRect());
             pickFromRay(screenView.origin,direction);
