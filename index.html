@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#0064a6" />
   <title>Visualizador 3D | Motor WEG W22</title>
-  <link rel="stylesheet" href="./visualizador.css?v=contraste-ra" />
+  <link rel="stylesheet" href="./visualizador.css?v=gestos-ra" />
 </head>
 <body>
   <header class="header-band">
@@ -76,6 +76,7 @@
       </aside>
   </main>
   <div id="xrOverlay">
+    <div id="xrTouch" aria-hidden="true"></div>
     <button id="xrExit" type="button" aria-label="Sair da realidade aumentada">Sair da RA</button>
     <details id="xrMenu">
       <summary>Controles</summary>
@@ -89,6 +90,10 @@
         <select id="xrComponent"><option value="">Selecione uma peça</option></select>
         <label for="xrZoom">Zoom</label>
         <input id="xrZoom" type="range" min="0.72" max="1.55" step="0.01" value="1" />
+        <label for="xrRotation">Giro</label>
+        <input id="xrRotation" type="range" min="-180" max="180" step="1" value="0" />
+        <label for="xrHeight">Altura</label>
+        <input id="xrHeight" type="range" min="0" max="2" step="0.01" value="0" />
         <button id="xrReset" class="secondary" type="button">Reiniciar</button>
       </div>
     </details>
@@ -97,21 +102,7 @@
       <strong id="xrPartName"></strong>
       <p id="xrPartDescription"></p>
     </div>
-    <div id="xrControls" class="xr-joysticks">
-      <div class="xr-stick-group">
-        <div id="xrMoveStick" class="xr-stick" tabindex="0" role="group" aria-label="Girar e mudar a altura. Use as setas do teclado.">
-          <span class="xr-stick-thumb" aria-hidden="true"></span>
-        </div>
-        <span>Giro e altura</span>
-      </div>
-      <button id="xrExplode" class="primary" type="button">Explodir motor</button>
-      <div class="xr-stick-group">
-        <div id="xrDepthStick" class="xr-stick" tabindex="0" role="group" aria-label="Use as setas para mover o motor para os lados, afastar ou aproximar.">
-          <span class="xr-stick-thumb" aria-hidden="true"></span>
-        </div>
-        <span>Lados e distância</span>
-      </div>
-    </div>
+    <button id="xrExplode" class="primary" type="button">Explodir motor</button>
   </div>
   <!-- Interações da interface, seleção de peças e troca de vistas. -->
   <script src="./catalogo-ic611.js"></script>
@@ -210,6 +201,6 @@
 
   </script>
   <script src="./modelo-unity.js?v=ic611"></script>
-  <script src="./motor3d.js?v=ic611"></script>
+  <script src="./motor3d.js?v=gestos-ra"></script>
 </body>
 </html>
