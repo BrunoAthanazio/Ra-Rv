@@ -42,16 +42,24 @@ O site usa HTML, CSS e JavaScript nativos. O GLB já vem no repositório, então
 - Use **Montado** para ver o conjunto, **Explodido** para separar as peças e **Interno** para inspecionar o interior com a carcaça, as tampas e a proteção do ventilador translúcidas.
 - Use **Reiniciar** para restaurar a vista e limpar a seleção.
 
-### Em realidade aumentada
+### Em realidade aumentada no celular
 
-Use um navegador compatível com **WebXR immersive-ar**, **Hit Test** e **DOM Overlay**. Para Chrome no Android, confira a compatibilidade do aparelho com ARCore e mantenha o **Google Play Services para AR** instalado e habilitado. Acesse o site em HTTPS no aparelho. Em desenvolvimento via USB, o encaminhamento de porta do Chrome DevTools permite usar `http://localhost:8000` no Android. O endereço HTTP do computador na rede local geralmente não oferece o contexto seguro exigido. [Requisitos do WebXR no Android](https://developers.google.com/ar/develop/webxr/requirements) · [Dispositivos compatíveis](https://developers.google.com/ar/devices)
+Use um navegador compatível com **WebXR immersive-ar** e acesse a página em HTTPS. No Chrome para Android, use um aparelho compatível com ARCore e mantenha o **Google Play Services para AR** habilitado. A interface de toque usa **DOM Overlay**. O posicionamento automático usa **Hit Test** quando disponível. Em desenvolvimento via USB, o encaminhamento de porta do Chrome DevTools permite usar `http://localhost:8000` no Android. [Requisitos do WebXR no Android](https://developers.google.com/ar/develop/webxr/requirements) · [Dispositivos compatíveis](https://developers.google.com/ar/devices)
 
 1. Toque em **Ver no meu espaço**, conceda as permissões solicitadas e aponte a câmera para uma área plana do piso.
 2. Aguarde o motor aparecer. O scanner confirma uma superfície quase horizontal com pelo menos três leituras de altura compatível ao longo de no mínimo 90 ms. O ponto lido pode se deslocar pelo piso durante a confirmação. Depois de posicionar o motor, o site encerra o hit-test e usa a posição escolhida como referência durante a sessão.
+   Se a detecção estiver indisponível ou demorar, use **Colocar à frente**.
 3. Comece o arraste fora do motor para movê-lo sobre o piso. Para girá-lo no próprio eixo vertical, inicie o toque sobre o motor e arraste para o lado. Afaste ou aproxime dois dedos para ajustar o zoom.
 4. Toque em uma peça para ver seus detalhes. Toque de novo na peça ou em uma área vazia para limpar a seleção. O modo raio-X segue as regras de transparência e oclusão do visualizador 3D.
 5. Abra **Controles** para escolher a vista **Montado**, **Explodido** ou **Interno**, ajustar o zoom, o giro ou a altura e selecionar uma peça pela lista.
 6. Use **Reiniciar** para restaurar a vista montada, o zoom, o giro e a posição inicial no piso detectado. Use **Sair da RA** para encerrar a sessão.
+
+### Em um headset de realidade mista
+
+1. Abra a página HTTPS no **Meta Quest Browser**, escolha o motor e selecione **Ver no meu espaço**.
+2. Aponte o controle para o piso e aperte o gatilho para colocar o motor. O painel flutuante também oferece **Colocar à frente**. A aplicação usa a referência de piso do headset ou, quando ela e o hit-test estão indisponíveis, uma altura estimada.
+3. Aponte para uma peça e aperte o gatilho para selecioná-la. Use **Peças** para localizar componentes internos e **Controles** para trocar de vista, mover o motor, ajustar o giro, o zoom e a altura, reiniciar ou sair.
+4. Use o analógico esquerdo para mover o motor sobre o piso. No direito, mova para os lados para girar e para cima ou para baixo para ajustar o zoom. Os botões do painel também oferecem esses ajustes sem os analógicos.
 
 ## Etapas do projeto, em ordem cronológica
 
@@ -207,6 +215,7 @@ for group in nodes:
 | `catalogo-ic611.js` | Fichas e grupos de componentes do W60 IC611. |
 | `modelo-unity.js` | Leitura do cabeçalho e dos buffers do GLB, associação entre conjuntos e peças, escala de exibição e altura da base. |
 | `motor3d.js` | Iluminação, sombras, animação, seleção de malhas, renderização WebGL e fallback Canvas 2D, sessão WebXR e controles. |
+| `controles-xr-espaciais.js` | Painel flutuante e ponteiros renderizados nos dois olhos do headset. |
 | `w22-weg.webp` | Foto ilustrativa do motor, derivada de uma imagem do catálogo WEG. |
 | `w50-preview.png` e `w60-ic611-preview.webp` | Prévias dos modelos montados. |
 | `README.md` | Instruções para executar, reproduzir, testar e publicar. |

@@ -175,6 +175,7 @@ h2 { margin: 0; font-size: 21px; }
 #xrOverlay { display: none; position: fixed; inset: 0; z-index: 10000; pointer-events: none; color: var(--white); }
 body.xr-active .shell, body.xr-active .header-band { display: none; }
 body.xr-active #xrOverlay { display: block; }
+body.xr-spatial #xrOverlay > * { visibility: hidden; pointer-events: none; }
 #xrTouch { position: absolute; inset: 0; pointer-events: auto; touch-action: none; user-select: none; }
 #xrExit, #xrHint, #xrPartInfo {
   position: absolute;
@@ -201,7 +202,7 @@ body.xr-active #xrOverlay { display: block; }
 #xrPartInfo { width: min(420px, calc(100% - 28px)); line-height: 1.45; }
 #xrPartInfo strong { font-size: 16px; }
 #xrPartInfo p { margin: 4px 0 0; }
-#xrExplode { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 16px); left: 50%; transform: translateX(-50%); pointer-events: auto; }
+#xrExplode, #xrPlace { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 16px); left: 50%; transform: translateX(-50%); pointer-events: auto; }
 #xrOverlay :focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
 
 /* Ajustes de layout para tablets e celulares. */
