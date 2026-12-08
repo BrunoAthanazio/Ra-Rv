@@ -1,10 +1,10 @@
-# Visualizador WEG W22
+# Visualizador de motores WEG
 
-Protótipo web para explorar um motor elétrico industrial inspirado na linha WEG W22. Apresenta nove componentes em um visualizador 3D e permite posicionar, mover e inspecionar o motor em realidade aumentada no navegador.
+Protótipo web para explorar os motores WEG W22, W50 e W60 IC611 em 3D e realidade aumentada no navegador.
 
 O propósito da aplicação é tornar a visualização dos motores mais próxima e acessível, em qualquer ambiente. Pelo navegador, é possível girar o modelo 3D, alternar entre as vistas montada, explodida e interna e selecionar componentes para conhecer sua função. Em realidade aumentada, o motor pode ser posicionado no espaço ao redor do usuário, facilitando a observação de diferentes ângulos e a compreensão de como cada peça se encaixa no conjunto. A experiência busca dar a sensação de ter o motor e seus componentes nas mãos, sem exigir acesso físico ao equipamento.
 
-O modelo foi criado em um projeto aberto pelo **Unity Hub**, editado no **Unity Editor** e organizado no prefab `Motor_W22.prefab`. Depois, os assets do prefab foram convertidos em `motor-w22.glb`. O GLB publicado contém **47 malhas, 11 conjuntos de peças e 11 materiais**.
+O W22 foi exportado do prefab `Motor_W22.prefab` para `motor-w22.glb`, com 47 malhas, 11 conjuntos de peças e 11 materiais. A exportação do W60 IC611 usa o prefab `Motor_W60_IC611.prefab` e os assets do projeto WEG Inside. O arquivo `motor-w60-ic611.glb` reúne 51 malhas em 22 componentes e preserva os deslocamentos da vista explodida.
 
 ## Integrantes
 
@@ -36,6 +36,7 @@ O site usa HTML, CSS e JavaScript nativos. O GLB já vem no repositório, então
 
 ### No visualizador 3D
 
+- Escolha o **Modelo** no topo da página. Para abrir diretamente o W50 ou o W60 IC611, use respectivamente `?motor=w50` ou `?motor=w60-ic611`.
 - Arraste o motor para girá-lo. No desktop, use a roda do mouse para ajustar o zoom.
 - Selecione um componente na lista rolável à esquerda ou clique diretamente na peça. O visualizador destaca a seleção e a ficha à direita apresenta os detalhes. Em telas estreitas, as seções ficam empilhadas.
 - Use **Montado** para ver o conjunto, **Explodido** para separar as peças e **Interno** para inspecionar o interior com a carcaça, as tampas e a proteção do ventilador translúcidas.
@@ -202,9 +203,12 @@ for group in nodes:
 | `index.html` | Estrutura da página, controles, descrições dos componentes e painel de realidade aumentada. |
 | `visualizador.css` | Layout responsivo, tipografia, cards, rolagem da lista e aparência dos joysticks. |
 | `motor-w22.glb` | Geometria, materiais, hierarquia e deslocamentos do modelo convertido. |
+| `motor-w50.glb` e `motor-w60-ic611.glb` | Modelos do W50 e do W60 IC611. |
+| `catalogo-ic611.js` | Fichas e grupos de componentes do W60 IC611. |
 | `modelo-unity.js` | Leitura do cabeçalho e dos buffers do GLB, associação entre conjuntos e peças, escala de exibição e altura da base. |
 | `motor3d.js` | Iluminação, sombras, animação, seleção de malhas, renderização WebGL e fallback Canvas 2D, sessão WebXR e controles. |
 | `w22-weg.webp` | Foto ilustrativa do motor, derivada de uma imagem do catálogo WEG. |
+| `w50-preview.png` e `w60-ic611-preview.webp` | Prévias dos modelos montados. |
 | `README.md` | Instruções para executar, reproduzir, testar e publicar. |
 
 ## Testar, diagnosticar e publicar

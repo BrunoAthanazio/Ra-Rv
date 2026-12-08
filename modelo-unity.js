@@ -1,4 +1,4 @@
-// Carrega o modelo GLB exportado do prefab Motor_W22 e prepara seus dados.
+// Carrega um modelo GLB exportado da Unity e prepara seus dados.
 // As malhas usam índices e os materiais não dependem de texturas externas.
 async function carregarMotorW22(url) {
   const response = await fetch(url);
@@ -58,13 +58,20 @@ async function carregarMotorW22(url) {
     stator:'stator', windings:'windings', 'internal-air':'internal-air', rotor:'rotor', shaft:'shaft',
     'front-bearing':'front-bearing', 'rear-bearing':'rear-bearing', 'front-shield':'front-shield', 'rear-shield':'rear-shield',
     'air-deflector':'air-deflector', fan:'fan', 'fan-cover':'fan-cover',
-    'terminal-box':'terminal-box', 'terminal-lid':'terminal-lid', terminals:'terminals'
+    'terminal-box':'terminal-box', 'terminal-lid':'terminal-lid', terminals:'terminals',
+    'service-panels':'service-panels', 'internal-fan':'internal-fan', 'external-fan':'external-fan',
+    'air-ducts':'air-ducts', 'heat-exchanger':'heat-exchanger', 'cooling-tubes':'cooling-tubes',
+    'air-inlet':'air-inlet', 'air-outlet':'air-outlet'
   };
 
   const scale = 0.70;
   const surfaces = [];
   const offsets = {};
+  const exteriorParts = new Set();
   let floor = Infinity;
+  let ceiling = -Infinity;
+  let explodedFloor = Infinity;
+  let explodedCeiling = -Infinity;
 
   // Percorre grupos e primitivas para montar as superfícies do visualizador.
   for (const groupId of document.scenes[document.scene].nodes) {
@@ -72,6 +79,7 @@ async function carregarMotorW22(url) {
     const part = components[group.name];
 
     offsets[part] = group.extras.explosionOffset.map(value => value * scale);
+    if(group.extras.exterior)exteriorParts.add(part);
 
     for (const childId of group.children) {
       const node = document.nodes[childId];
@@ -91,6 +99,7 @@ async function carregarMotorW22(url) {
         const groupTranslation=group.translation||[0,0,0];
         const translation=nodeTranslation.map((value,index)=>value+groupTranslation[index]);
         const vertices = new Float32Array(positions.length * 2);
+        let minY=Infinity,maxY=-Infinity;
 
         // Intercala a posição e a normal de cada vértice no mesmo buffer.
         for (let index = 0; index < positions.length; index += 3) {
@@ -99,8 +108,13 @@ async function carregarMotorW22(url) {
             vertices[2 * index + axis + 3] = normals[index + axis];
           }
 
-          floor = Math.min(floor, vertices[2 * index + 1]);
+          minY=Math.min(minY,vertices[2*index+1]);
+          maxY=Math.max(maxY,vertices[2*index+1]);
         }
+        floor=Math.min(floor,minY);
+        ceiling=Math.max(ceiling,maxY);
+        explodedFloor=Math.min(explodedFloor,minY+offsets[part][1]);
+        explodedCeiling=Math.max(explodedCeiling,maxY+offsets[part][1]);
 
         surfaces.push({
           name: mesh.name,
@@ -115,5 +129,9 @@ async function carregarMotorW22(url) {
     }
   }
 
-  return { surfaces, offsets, floor };
+  return {
+    surfaces, offsets, floor, exteriorParts,
+    centerY: (floor+ceiling)/2,
+    explodedCenterY: (explodedFloor+explodedCeiling)/2
+  };
 }

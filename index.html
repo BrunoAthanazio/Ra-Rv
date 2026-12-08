@@ -15,7 +15,7 @@
     <div class="title-row">
       <div class="eyebrow">Motores elétricos</div>
       <h1 id="motorTitle">Motor W22</h1>
-      <label class="motor-picker-label" for="motorPicker">Modelo</label><select id="motorPicker" aria-label="Selecionar modelo do motor"><option value="w22">WEG W22</option><option value="w50">WEG W50</option></select>
+      <label class="motor-picker-label" for="motorPicker">Modelo</label><select id="motorPicker" aria-label="Selecionar modelo do motor"><option value="w22">WEG W22</option><option value="w50">WEG W50</option><option value="w60-ic611">WEG W60 IC611</option></select>
       <p class="subtitle">Explore os componentes do motor trifásico em 3D e realidade aumentada.</p>
     </div>
     <section class="main" aria-label="Visualizador e componentes">
@@ -114,24 +114,87 @@
     </div>
   </div>
   <!-- Interações da interface, seleção de peças e troca de vistas. -->
+  <script src="./catalogo-ic611.js"></script>
   <script>
     // Textos apresentados quando cada componente é selecionado.
     const details={casing:{title:'Carcaça',text:'Estrutura externa com aletas que protege o conjunto e ajuda a dissipar o calor.',hint:'Estrutura e aletas de refrigeração.'},stator:{title:'Estator',text:'Núcleo laminado e enrolamentos fixos que produzem o campo magnético do motor.',hint:'Núcleo laminado e enrolamentos de cobre.'},rotor:{title:'Rotor',text:'Gaiola condutora que gira dentro do estator e transforma o campo magnético em torque.',hint:'Gaiola condutora girante.'},shaft:{title:'Eixo',text:'Peça que atravessa o rotor e leva a potência mecânica para a aplicação.',hint:'Transmissão mecânica.'},bearings:{title:'Rolamentos',text:'Rolamentos nas duas extremidades sustentam o eixo e permitem sua rotação.',hint:'Apoio do eixo nos dois lados.'},endcaps:{title:'Tampas',text:'Tampas dianteira e traseira fecham a carcaça e alojam os rolamentos.',hint:'Fechamento e alojamento dos rolamentos.'},fan:{title:'Ventilador',text:'Impulsor traseiro que movimenta o ar para refrigerar o motor durante o funcionamento.',hint:'Impulsor de refrigeração.'},fanGuard:{title:'Proteção do ventilador',text:'Cobertura traseira que protege o ventilador e direciona o fluxo de ar.',hint:'Proteção traseira e guia do fluxo de ar.'},terminal:{title:'Caixa de ligação',text:'Compartimento que protege os terminais usados para conectar o motor à alimentação elétrica.',hint:'Terminais elétricos protegidos.'}};
     const stage=document.getElementById('stage'),toast=document.getElementById('toast');let toastTimer,angle=0;
-    const motorPicker=document.getElementById('motorPicker');motorPicker.value=new URLSearchParams(location.search).get('motor')==='w50'?'w50':'w22';document.getElementById('motorTitle').textContent=motorPicker.value==='w50'?'Motor W50':'Motor W22';document.getElementById('hintTitle').textContent=motorPicker.value==='w50'?'WEG W50':'WEG W22';if(motorPicker.value==='w50'){document.getElementById('motorProductImage').src='./w50-preview.png';document.getElementById('motorProductImage').alt='Motor WEG W50 na vista montada';document.getElementById('motorDescription').textContent='Motor industrial WEG W50 de indução trifásica, com carcaça reforçada e ventilação externa.';document.getElementById('motorLine').textContent='W50';document.getElementById('motorType').textContent='Trifásico IC411';document.getElementById('motorBuild').textContent='Carcaça reforçada';}motorPicker.addEventListener('change',()=>{const url=new URL(location.href);if(motorPicker.value==='w50')url.searchParams.set('motor','w50');else url.searchParams.delete('motor');location.href=url});
+    const motorPicker=document.getElementById('motorPicker');
+    motorPicker.value=new URLSearchParams(location.search).get('motor')||'w22';
+    if(!motorPicker.value)motorPicker.value='w22';
+    const motorId=motorPicker.value;
+    const product={
+      w50:{name:'W50',image:'w50-preview.png',description:'Motor industrial WEG W50 de indução trifásica, com carcaça reforçada e ventilação externa.',type:'Trifásico IC411',build:'Carcaça reforçada'},
+      'w60-ic611':{name:'W60 IC611',image:'w60-ic611-preview.webp',description:'Motor de indução modular com trocador ar-ar autoacionado. O ar interno recircula pelo motor e transfere calor ao ar ambiente que atravessa o feixe tubular.',type:'Trifásico IC611',build:'Carcaça modular'}
+    }[motorId];
+    const motorTitle=product?.name||'W22';
+    document.title='Visualizador 3D | Motor WEG '+motorTitle;
+    document.getElementById('motorTitle').textContent='Motor '+motorTitle;
+    document.getElementById('hintTitle').textContent='WEG '+motorTitle;
+    if(product){
+      const image=document.getElementById('motorProductImage');
+      image.src='./'+product.image;
+      image.alt='Motor WEG '+motorTitle+' na vista montada';
+      document.getElementById('motorDescription').textContent=product.description;
+      document.getElementById('motorLine').textContent=motorTitle;
+      document.getElementById('motorType').textContent=product.type;
+      document.getElementById('motorBuild').textContent=product.build;
+    }
+    motorPicker.addEventListener('change',()=>{
+      const url=new URL(location.href);
+      if(motorPicker.value==='w22')url.searchParams.delete('motor');
+      else url.searchParams.set('motor',motorPicker.value);
+      location.href=url;
+    });
     // Exibe uma mensagem temporária para confirmar ações da interface.
     function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),message.length>65?9000:2600)}
     function setPressed(button,pressed){button.classList.toggle('active',pressed);button.setAttribute('aria-pressed',String(pressed))}
     const w50Tree=[['casing','Carcaça',[['housing','Carcaça de ferro fundido'],['cooling-fins','Aletas longitudinais']]],['base','Base de fixação reforçada',[]],['stator','Estator',[['stator','Núcleo'],['windings','Bobinas']]],['rotor','Rotor de gaiola',[]],['shaft','Eixo',[]],['bearings','Rolamentos',[['front-bearing','Rolamento dianteiro'],['rear-bearing','Rolamento traseiro']]],['endcaps','Tampas',[['front-shield','Tampa dianteira aletada'],['rear-shield','Tampa traseira isolada']]],['fan','Ventilação',[['air-deflector','Defletores dianteiros'],['internal-air','Dutos internos da carcaça'],['fan','Ventilador externo'],['fan-cover','Proteção do ventilador']]],['terminal','Caixa de ligação',[['terminal-box','Caixa de ligação principal'],['terminal-lid','Tampa da caixa'],['terminals','Terminais elétricos']]],['sensors','Sensores de temperatura',[['temperature-sensors','Sensores Pt100']]]];
-    if(motorPicker.value==='w50'){const list=document.getElementById('partList');list.innerHTML=w50Tree.map(([id,label,children])=>children.length?`<details class="part-group"><summary class="part-card" data-card="${id}" aria-pressed="false">${label} <span>+</span></summary><div class="part-children">${children.map(([mesh,name])=>`<button class="part-card part-child" aria-pressed="false" data-card="${id}" data-mesh="${mesh}">${name}</button>`).join('')}</div></details>`:`<button class="part-card" aria-pressed="false" data-card="${id}">${label}</button>`).join('');document.querySelector('.parts-head span').textContent='19 componentes';}
+    const ic611Tree=ic611Groups.map(([id,label,parts])=>[
+      id,label,parts.length>1?parts.map(part=>[part,ic611Parts[part][0]]):[]
+    ]);
+    const partTree={w50:w50Tree,'w60-ic611':ic611Tree}[motorId];
+    if(partTree){
+      const list=document.getElementById('partList');
+      list.innerHTML=partTree.map(([id,label,children])=>children.length
+        ?`<details class="part-group"><summary class="part-card" data-card="${id}" aria-pressed="false">${label}</summary><div class="part-children">${children.map(([mesh,name])=>`<button class="part-card part-child" aria-pressed="false" data-card="${id}" data-mesh="${mesh}">${name}</button>`).join('')}</div></details>`
+        :`<button class="part-card" aria-pressed="false" data-card="${id}">${label}</button>`).join('');
+      const count=partTree.reduce((total,[,,children])=>total+(children.length||1),0);
+      document.querySelector('.parts-head span').textContent=count+' componentes';
+    }
+    function getPartDetails(id,meshId=null){
+      if(motorId==='w60-ic611'){
+        const group=ic611Groups.find(([key])=>key===id);
+        if(!group)return;
+        const [,label,parts]=group;
+        const part=meshId||(parts.length===1?parts[0]:null);
+        const [title,text]=part?ic611Parts[part]:[label,ic611GroupText[id]];
+        return {title,text,hint:text};
+      }
+      if(details[id])return details[id];
+      const names={base:'Base de fixação reforçada',sensors:'Sensores de temperatura'};
+      if(names[id])return {title:names[id],text:names[id]+' do motor W50.',hint:names[id]};
+    }
     // Atualiza o destaque visual e os textos do componente em foco.
-    function selectPart(id,meshId=null){let data=details[id];if(!data){const names={base:'Base de fixação reforçada',sensors:'Sensores de temperatura'};if(!names[id])return;data={title:names[id],text:names[id]+' do motor W50.',hint:names[id]};details[id]=data;}const previousMesh=window.selectedMeshId||null;if(document.querySelector('.part-card.active')?.dataset.card===id&&previousMesh===(meshId||null)){clearPartSelection();return}window.selectedMeshId=meshId;document.querySelectorAll('.part-card').forEach(card=>setPressed(card,card.dataset.card===id&&(!meshId||card.dataset.mesh===meshId)));document.querySelectorAll('.part').forEach(x=>x.classList.toggle('selected',x.dataset.part===id));document.getElementById('focusTitle').textContent=data.title;document.getElementById('focusText').textContent=data.text;document.getElementById('hintTitle').textContent=data.title;document.getElementById('hintText').textContent=data.hint}
+    function selectPart(id,meshId=null){
+      const data=getPartDetails(id,meshId);
+      if(!data)return;
+      const previousMesh=window.selectedMeshId||null;
+      if(document.querySelector('.part-card.active')?.dataset.card===id&&previousMesh===meshId){clearPartSelection();return}
+      window.selectedMeshId=meshId;
+      document.querySelectorAll('.part-card').forEach(card=>setPressed(card,card.dataset.card===id&&(!meshId||card.dataset.mesh===meshId)));
+      document.querySelectorAll('.part').forEach(part=>part.classList.toggle('selected',part.dataset.part===id));
+      document.getElementById('focusTitle').textContent=data.title;
+      document.getElementById('focusText').textContent=data.text;
+      document.getElementById('hintTitle').textContent=data.title;
+      document.getElementById('hintText').textContent=data.hint;
+    }
     function clearPartSelection(){
       window.selectedMeshId=null;document.querySelectorAll('.part-card').forEach(button=>setPressed(button,false));
       document.querySelectorAll('.part.selected').forEach(part=>part.classList.remove('selected'));
       document.getElementById('focusTitle').textContent='Explore o motor';
       document.getElementById('focusText').textContent='Selecione uma peça para descobrir como ela funciona.';
-      document.getElementById('hintTitle').textContent='Motor W22';
+      document.getElementById('hintTitle').textContent='Motor '+motorTitle;
       document.getElementById('hintText').textContent='Selecione um componente para explorar';
     }
     document.getElementById('partList').addEventListener('click',event=>{const item=event.target.closest('[data-card]');if(item)selectPart(item.dataset.card,item.dataset.mesh||null)});
@@ -146,7 +209,7 @@
     document.getElementById('xrExit').addEventListener('click',()=>window.motorXRSession?.end());
 
   </script>
-  <script src="./modelo-unity.js"></script>
-  <script src="./motor3d.js?v=controles-ra"></script>
+  <script src="./modelo-unity.js?v=ic611"></script>
+  <script src="./motor3d.js?v=ic611"></script>
 </body>
 </html>
