@@ -20,29 +20,44 @@
 
   // Aguarda o modelo local antes de iniciar a renderização.
   let model;
-  const selectedMotor=new URLSearchParams(location.search).get('motor')==='w50'?'w50':'w22';
-  try{model=await carregarMotorW22(selectedMotor==='w50'?'./motor-w50.glb':'./motor-w22.glb')}
+  const selectedMotor=motorId;
+  const isIC611=selectedMotor==='w60-ic611';
+  const groupedParts=selectedMotor!=='w22';
+  try{model=await carregarMotorW22(`./motor-${selectedMotor}.glb`)}
   catch(error){status.classList.add('model-error');status.textContent='Falha ao carregar o modelo 3D. Verifique a conexão e recarregue a página.';console.error(error);return}
   status.remove();
-  const {surfaces,offsets,floor}=model;
+  const {surfaces,offsets,floor,exteriorParts,centerY,explodedCenterY}=model;
 
   // Mapeia as malhas do modelo para os componentes selecionáveis na interface.
   const componentForMesh={housing:'casing', 'cooling-fins':'casing','mounting-base':'base','temperature-sensors':'sensors',stator:'stator',windings:'stator','internal-air':'fan',rotor:'rotor',shaft:'shaft','front-bearing':'bearings','rear-bearing':'bearings','front-shield':'endcaps','rear-shield':'endcaps','air-deflector':'fan',fan:'fan',fanGuard:'fanGuard','fan-cover':'fan',terminal:'terminal',terminalLid:'terminal','terminal-box':'terminal','terminal-lid':'terminal',terminals:'terminal',bearingL:'bearings',bearingR:'bearings',endcapL:'endcaps',endcapR:'endcaps'};
+  if(isIC611){
+    for(const [id,,parts] of ic611Groups){
+      for(const part of parts)componentForMesh[part]=id;
+    }
+  }
   function meshIsSelected(part,selected,meshId=window.selectedMeshId){if(meshId)return part===meshId;return selected!=null&&componentForMesh[part]!=null&&componentForMesh[part]===selected;}
-  const shellParts=new Set(['housing','fanGuard','endcapL','endcapR']);
+  const shellParts=isIC611?exteriorParts:new Set(['housing','fanGuard','endcapL','endcapR']);
   const ventilationShellParts=new Set(['air-deflector','fan-cover']);
   if(selectedMotor==='w50'){
     for(const part of ['cooling-fins','front-shield','rear-shield','terminal-box','terminal-lid'])shellParts.add(part);
     shellParts.add('mounting-base');
     for(const part of ventilationShellParts)shellParts.add(part);
   }
+  const internalComponents=new Set();
+  if(isIC611){
+    for(const part of Object.keys(offsets)){
+      if(!shellParts.has(part))internalComponents.add(componentForMesh[part]);
+    }
+  }
+  const hiddenCoreParts=new Set(isIC611?['rotor','stator','windings']:['rotor','stator']);
   function isInternalSelection(selected,meshId=window.selectedMeshId){
+    if(isIC611)return meshId?!shellParts.has(meshId):internalComponents.has(selected);
     if(selectedMotor==='w50'&&ventilationShellParts.has(meshId))return false;
     return ['stator','rotor','shaft','bearings','fan'].includes(selected)
       || (selectedMotor==='w50' && (selected==='sensors' || (selected==='terminal' && meshId==='terminals')));
   }
   function respectsInternalDepth(selected){
-    return selected==='stator'||selected==='rotor'||selected==='bearings';
+    return selected==='stator'||selected==='rotor'||selected==='bearings'||selected==='heat-exchanger';
   }
   function isInspectionCover(part,selected){
     return shellParts.has(part)||(selected==='rotor'&&componentForMesh[part]==='stator');
@@ -80,11 +95,15 @@
   }
 
   function framing(w,h){
+    if(isIC611)return Math.min(w/(4.8+5.8*explosion),h/(3.9+4.4*explosion))*zoom;
     return Math.min(w/(4.55+8.45*explosion),h/(3.45+.20*explosion))*zoom;
+  }
+  function viewCenterY(){
+    return isIC611?centerY+(explodedCenterY-centerY)*explosion:0;
   }
 
   function transparent(part,selected,xray){
-    if(selectedMotor==='w50'||respectsInternalDepth(selected))return (xray||cutaway>0)&&isInspectionCover(part,selected);
+    if(groupedParts||respectsInternalDepth(selected))return (xray||cutaway>0)&&isInspectionCover(part,selected);
     if(xray&&!meshIsSelected(part,selected))return true;
     return cutaway>0 && shellParts.has(part);
   }
@@ -96,22 +115,23 @@
   // a superfície mais alta de cada raio e é compartilhado pelas peças e pelo chão.
   // Os shaders seguintes cuidam da iluminação e dos materiais no WebGL.
   const lightProjection = `
-    uniform float lightWidth;
+    uniform vec3 lightBounds;
     vec2 lightUV(vec3 p) {
-      return vec2((p.x + .42*p.y)/lightWidth, (p.z - .32*p.y)/4.8) + .5;
+      return vec2(p.x + .42*p.y, p.z - .32*p.y)/lightBounds.xy + .5;
     }
   `;
   const studioVertex = `
     attribute vec3 p, n, c;
     uniform vec2 viewport;
-    uniform float scale, yaw, pitch, depthBias;
+    uniform float scale, yaw, pitch, centerY, depthBias;
     uniform vec3 offset;
     varying vec3 world, local, normal, tint;
     void main() {
       local=p; world=p+offset; normal=n; tint=c;
       float cy=cos(yaw), sy=sin(yaw), cp=cos(pitch), sp=sin(pitch);
       float x=world.x*cy-world.z*sy, z=world.x*sy+world.z*cy;
-      float y=world.y*cp-z*sp, depth=world.y*sp+z*cp;
+      float height=world.y-centerY;
+      float y=height*cp-z*sp, depth=height*sp+z*cp;
       float w=1.0-depth*.033;
       gl_Position=vec4(vec2(x,y)*2.0*scale/viewport,-depth*.065-depthBias*w,w);
     }
@@ -125,13 +145,13 @@
     ${lightProjection}
     float shadowAt(float radius){
       vec2 uv=lightUV(world);
-      float h=texture2D(shadowMap,uv).r*6.0-2.0;
+      float h=texture2D(shadowMap,uv).r*lightBounds.z-2.0;
       float spread=max(radius*.52,radius*max(0.0,h-world.y));
       float sum=0.0;
       for(int i=0;i<12;i++){
         float f=float(i)+.5;
         vec2 tap=vec2(cos(f*2.4),sin(f*2.4))*sqrt(f/12.0);
-        float depth=texture2D(shadowMap,uv+tap*spread/vec2(lightWidth,4.8)).r*6.0-2.0;
+        float depth=texture2D(shadowMap,uv+tap*spread/lightBounds.xy).r*lightBounds.z-2.0;
         sum+=smoothstep(.028,.065,depth-world.y);
       }
       return sum/12.0;
@@ -362,12 +382,12 @@
   function initGlRenderer(){
     if(!gl)return;
     studio=programInfo(studioVertex,studioFragment,['p','n','c'],
-      ['viewport','scale','yaw','pitch','offset','eye','selected','opacity','floorPass','lightWidth','shadowMap','grainMap','metallic','roughness']);
-    studioOutline=createOutlineRenderer(gl,studioVertex,['viewport','scale','yaw','pitch','offset']);
+      ['viewport','scale','yaw','pitch','centerY','offset','eye','selected','opacity','floorPass','lightBounds','shadowMap','grainMap','metallic','roughness']);
+    studioOutline=createOutlineRenderer(gl,studioVertex,['viewport','scale','yaw','pitch','centerY','offset']);
     shadow=programInfo(`attribute vec3 p;uniform vec3 offset;varying float height;
       ${lightProjection}
-      void main(){vec3 q=p+offset;height=(q.y+2.0)/6.0;gl_Position=vec4(lightUV(q)*2.0-1.0,1.0-2.0*height,1.0);}`,
-      'precision highp float;varying float height;void main(){gl_FragColor=vec4(vec3(height),1.0);}', ['p'],['offset','lightWidth']);
+      void main(){vec3 q=p+offset;height=(q.y+2.0)/lightBounds.z;gl_Position=vec4(lightUV(q)*2.0-1.0,1.0-2.0*height,1.0);}`,
+      'precision highp float;varying float height;void main(){gl_FragColor=vec4(vec3(height),1.0);}', ['p'],['offset','lightBounds']);
     glParts=modelBuffers(gl);
     const floorVertices=[];
     for(const [x,z] of [[-10,-7],[10,-7],[10,7],[-10,-7],[10,7],[-10,7]])
@@ -416,14 +436,15 @@
     const inspection=internal||xraySelection;
     const showSelectionThroughShell=!exploded&&xraySelection&&!respectsInternalDepth(selected);
     const scale=framing(w,h);
-    const visibleParts=glParts.filter(item=>exploded||inspection||!['rotor','stator'].includes(item.part));
+    const viewY=viewCenterY();
+    const visibleParts=glParts.filter(item=>exploded||inspection||!hiddenCoreParts.has(item.part));
     const selectedParts=selected?visibleParts.filter(item=>meshIsSelected(item.part,selected)):[];
-    const lightWidth=5.6+9.4*explosion;
+    const lightBounds=[5.6+9.4*explosion,4.8+(isIC611?4*explosion:0),6+(isIC611?2*explosion:0)];
     const shadowMode=`${explosion}/${inspection}/${selected==='rotor'}`;
     if(lastShadowMode!==shadowMode){
       gl.bindFramebuffer(gl.FRAMEBUFFER,shadowTarget);gl.viewport(0,0,shadowSize,shadowSize);
       gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      gl.useProgram(shadow.program);gl.uniform1f(shadow.u.lightWidth,lightWidth);
+      gl.useProgram(shadow.program);gl.uniform3fv(shadow.u.lightBounds,lightBounds);
       for(const item of glParts)if(!inspection||!isInspectionCover(item.part,selected))renderPart(item,shadow,partOffset(item.part));
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);lastShadowMode=shadowMode;
     }
@@ -431,7 +452,8 @@
     gl.useProgram(studio.program);
     const u=studio.u;
     gl.uniform1i(u.shadowMap,0);gl.uniform1i(u.grainMap,1);
-    gl.uniform1f(u.lightWidth,lightWidth);gl.uniform2f(u.viewport,w,h);
+    gl.uniform3fv(u.lightBounds,lightBounds);gl.uniform2f(u.viewport,w,h);
+    gl.uniform1f(u.centerY,viewY);
     gl.uniform1f(u.scale,scale);
     gl.uniform1f(u.yaw,yaw);gl.uniform1f(u.pitch,pitch);
     gl.uniform3f(u.eye,Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
@@ -456,7 +478,7 @@
       // Mantém peças internas selecionadas legíveis mesmo quando outras malhas as cobrem.
       // Isso se aplica também ao eixo, rolamentos e ventilador.
       gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.opacity,.83);gl.uniform1f(u.selected,1);
-      for(const item of selectedParts)if(selectedMotor!=='w50'||!shellParts.has(item.part))renderPart(item,studio,partOffset(item.part));
+      for(const item of selectedParts)if(!groupedParts||!shellParts.has(item.part))renderPart(item,studio,partOffset(item.part));
       gl.enable(gl.DEPTH_TEST);
     }
     gl.disable(gl.BLEND);gl.depthMask(true);
@@ -465,6 +487,7 @@
         gl.uniform2f(mask.u.viewport,w,h);
         gl.uniform1f(mask.u.scale,scale);
         gl.uniform1f(mask.u.yaw,yaw);gl.uniform1f(mask.u.pitch,pitch);
+        gl.uniform1f(mask.u.centerY,viewY);
         for(const item of showSelectionThroughShell?selectedParts:visibleParts){
           const active=meshIsSelected(item.part,selected);
           if(inspection&&isInspectionCover(item.part,selected)&&!active)continue;
@@ -487,14 +510,15 @@
     const selected=document.querySelector('.part-card.active')?.dataset.card;
     const inspection=internal||isInternalSelection(selected);
     const scale=framing(w,h);
+    const viewY=viewCenterY();
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const result=[];
     for(const surface of surfaces){
       const {part,vertices}=surface;
-      if(!exploded&&!inspection&&['rotor','stator'].includes(part)&&selected!==part)continue;
+      if(!exploded&&!inspection&&hiddenCoreParts.has(part)&&selected!==part)continue;
       const off=partOffset(part), points=new Float32Array(vertices.length/2);
       for(let i=0,j=0;i<vertices.length;i+=6,j+=3){
-        const x=vertices[i]+off[0],y=vertices[i+1]+off[1],z=vertices[i+2]+off[2];
+        const x=vertices[i]+off[0],y=vertices[i+1]+off[1]-viewY,z=vertices[i+2]+off[2];
         const rz=x*sy+z*cy,depth=y*sp+rz*cp, k=scale/(1-depth*.033);
         points[j]=w/2+(x*cy-z*sy)*k;points[j+1]=h/2-(y*cp-rz*sp)*k;points[j+2]=depth;
       }
@@ -559,7 +583,7 @@
       const {indices,vertices,part,rgb}=surface;
       const isSelected=meshIsSelected(part,selected);
       const edgeFlags=isSelected?featureEdges(part).faceFlags.get(surface):null;
-      const translucent=(!isSelected||(selectedMotor==='w50'&&xraySelection))&&transparent(part,selected,xraySelection);
+      const translucent=(!isSelected||(groupedParts&&xraySelection))&&transparent(part,selected,xraySelection);
       const alpha=translucent?(cutaway>0?1-.84*cutaway:.2):(isSelected&&showSelectionThroughShell ? .83 : 1);
       for(let i=0;i<indices.length;i+=3){
         const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
@@ -614,7 +638,11 @@
       }
     }
     if(!pick){pick=fallbackPick||shellPick;pickMesh=fallbackMesh||shellMesh}
-    if(pick)(meshCards.get(pickMesh)||document.querySelector('[data-card="'+pick+'"]'))?.click();
+    if(pick){
+      const card=meshCards.get(pickMesh)||document.querySelector('[data-card="'+pick+'"]');
+      if(isIC611&&card?.dataset.mesh)card.closest('details').open=true;
+      card?.click();
+    }
   });
   document.getElementById('resetBtn').addEventListener('click',()=>{yaw=-.69;pitch=.20;zoom=1;scheduleDraw()});
   for(const type of ['pointerup','pointercancel','lostpointercapture'])dragCanvas.addEventListener(type,e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinchDistance=0;dragging=pointers.size===1});dragCanvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(1.55,zoom*(e.deltaY>0?.92:1.08)));scheduleDraw()},{passive:false});
@@ -755,7 +783,7 @@
     }
   `;
   function xrPartVisible(part,selected,inspection){
-    return explosion>0 || inspection || (part!=='stator' && part!=='rotor') || selected===part;
+    return explosion>0 || inspection || !hiddenCoreParts.has(part) || selected===part;
   }
   function xrRayHit(vertices,indices,origin,direction,limit){
     let closest=limit;
@@ -834,7 +862,7 @@
       const selectionHint='Toque em uma peça para ver seus detalhes.';
       xrHint.textContent=placementHint;
       function updateXrDetails(){
-        const detail=placed&&details[selected];
+        const detail=placed&&getPartDetails(selected,selectedMesh);
         if(detail){
           xrPartName.textContent=xrComponent.selectedOptions[0].text;
           xrPartDescription.textContent=detail.text;
@@ -921,7 +949,7 @@
         advanceView(performance.now());
         const xraySelection=isInternalSelection(selected,selectedMesh);
         const inspection=cutaway>0||xraySelection;
-        const highlightOnly=selectedMotor==='w50'&&ventilationShellParts.has(selectedMesh);
+        const highlightOnly=isIC611||(selectedMotor==='w50'&&ventilationShellParts.has(selectedMesh));
         const dt=previousTime===null?0:Math.max(0,Math.min(.05,(time-previousTime)/1000));
         previousTime=time;
         if(!placed){
@@ -1043,7 +1071,7 @@
             gl.depthMask(true);gl.disable(gl.BLEND);
             if(showSelectionThroughShell){
               gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.opacity,.83);gl.uniform1f(u.selected,1);
-              for(const part of activeParts)if(selectedMotor!=='w50'||!part.cover)drawPart(part);
+              for(const part of activeParts)if(!groupedParts||!part.cover)drawPart(part);
               gl.enable(gl.DEPTH_TEST);
             }
           }else for(const part of parts){
