@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#0064a6" />
   <title>Visualizador 3D | Motor WEG W22</title>
-  <link rel="stylesheet" href="./visualizador.css?v=ar-piso" />
+  <link rel="stylesheet" href="./visualizador.css?v=controles-ra" />
 </head>
 <body>
   <header class="header-band">
@@ -76,7 +76,22 @@
       </aside>
   </main>
   <div id="xrOverlay">
-    <button id="xrExit" type="button">Sair da realidade aumentada</button>
+    <button id="xrExit" type="button" aria-label="Sair da realidade aumentada">Sair da RA</button>
+    <details id="xrMenu">
+      <summary>Controles</summary>
+      <div class="xr-menu-panel">
+        <div class="view-controls" role="group" aria-label="Vista do motor em realidade aumentada">
+          <button class="view-btn active" type="button" data-xr-view="assembled" aria-pressed="true">Montado</button>
+          <button class="view-btn" type="button" data-xr-view="exploded" aria-pressed="false">Explodido</button>
+          <button class="view-btn" type="button" data-xr-view="internal" aria-pressed="false">Interno</button>
+        </div>
+        <label for="xrComponent">Componente</label>
+        <select id="xrComponent"><option value="">Selecione uma peça</option></select>
+        <label for="xrZoom">Zoom</label>
+        <input id="xrZoom" type="range" min="0.72" max="1.55" step="0.01" value="1" />
+        <button id="xrReset" class="secondary" type="button">Reiniciar</button>
+      </div>
+    </details>
     <div id="xrHint" role="status">Aponte para o chão para posicionar o motor.</div>
     <div id="xrPartInfo" role="status" aria-atomic="true" hidden>
       <strong id="xrPartName"></strong>
@@ -123,14 +138,15 @@
     document.querySelectorAll('.part[data-part]').forEach(p=>p.addEventListener('click',()=>selectPart(p.dataset.part)));
 
     // Mantém os controles e as classes da cena sincronizados ao trocar a vista.
-    document.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.view-btn').forEach(button=>setPressed(button,button===b));stage.classList.toggle('exploded',b.dataset.view==='exploded');stage.classList.toggle('internal',b.dataset.view==='internal');document.querySelector('.part-stator').setAttribute('opacity',b.dataset.view==='exploded'?'.95':'0');notify(b.dataset.view==='internal'?'Vista interna: carcaça transparente':b.dataset.view==='exploded'?'Vista explodida: componentes separados':'Vista montada: motor completo')}));
+    const viewButtons=document.querySelectorAll('.view-btn[data-view]');
+    viewButtons.forEach(b=>b.addEventListener('click',()=>{viewButtons.forEach(button=>setPressed(button,button===b));stage.classList.toggle('exploded',b.dataset.view==='exploded');stage.classList.toggle('internal',b.dataset.view==='internal');document.querySelector('.part-stator').setAttribute('opacity',b.dataset.view==='exploded'?'.95':'0');notify(b.dataset.view==='internal'?'Vista interna: carcaça transparente':b.dataset.view==='exploded'?'Vista explodida: componentes separados':'Vista montada: motor completo')}));
     let dragging=false,startX=0;stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;startX=e.clientX;stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(!dragging)return;angle+=(e.clientX-startX)*.35;startX=e.clientX;document.querySelector('.motor-svg').style.transform=`rotateY(${angle}deg)`});stage.addEventListener('pointerup',()=>dragging=false);stage.addEventListener('pointercancel',()=>dragging=false);
-    document.getElementById('resetBtn').addEventListener('click',()=>{angle=0;document.querySelector('.motor-svg').style.transform='';document.querySelectorAll('.view-btn')[0].click();clearPartSelection();notify('Visualização reiniciada')});
+    document.getElementById('resetBtn').addEventListener('click',()=>{angle=0;document.querySelector('.motor-svg').style.transform='';viewButtons[0].click();clearPartSelection();notify('Visualização reiniciada')});
     document.getElementById('arBtn').addEventListener('click',()=>window.startMotorXR?.());
     document.getElementById('xrExit').addEventListener('click',()=>window.motorXRSession?.end());
 
   </script>
   <script src="./modelo-unity.js"></script>
-  <script src="./motor3d.js?v=ar-leitura-rapida"></script>
+  <script src="./motor3d.js?v=controles-ra"></script>
 </body>
 </html>
