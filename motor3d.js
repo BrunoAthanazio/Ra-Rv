@@ -655,6 +655,7 @@
   if(navigator.xr?.isSessionSupported)navigator.xr.isSessionSupported('immersive-ar').then(value=>{immersiveArSupport=value}).catch(()=>{immersiveArSupport=false});
   const xrMenu=document.getElementById('xrMenu'),xrExplode=document.getElementById('xrExplode');
   const xrComponent=document.getElementById('xrComponent'),xrZoom=document.getElementById('xrZoom');
+  const xrTouch=document.getElementById('xrTouch'),xrRotation=document.getElementById('xrRotation'),xrHeight=document.getElementById('xrHeight');
   const xrViews=document.querySelectorAll('[data-xr-view]');
   const xrPartCards=[...partCards];
   xrPartCards.forEach((card,index)=>{
@@ -663,7 +664,7 @@
   });
   const xrHint=document.getElementById('xrHint'), xrPartInfo=document.getElementById('xrPartInfo');
   const xrPartName=document.getElementById('xrPartName'), xrPartDescription=document.getElementById('xrPartDescription');
-  for(const id of ['xrExit','xrControls','xrMenu']){
+  for(const id of ['xrExit','xrExplode','xrMenu']){
     document.getElementById(id).addEventListener('beforexrselect',event=>event.preventDefault());
   }
   function syncXrView(){
@@ -677,63 +678,6 @@
   }
   xrViews.forEach(button=>button.addEventListener('click',()=>selectXrView(button.dataset.xrView)));
   xrExplode.addEventListener('click',()=>selectXrView(stage.classList.contains('exploded')?'assembled':'exploded'));
-  // Liga controles na tela e no teclado ao posicionamento do modelo em AR.
-  function bindJoystick(id,lockVertical=false){
-    const element=document.getElementById(id);
-    const axes={x:0,y:0};
-    let pointer=null;
-    const keys=new Set();
-    const supportedKeys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-    function move(x,y){
-      const length=Math.max(1,Math.hypot(x,y));
-      axes.x=x/length;axes.y=y/length;
-      element?.style.setProperty('--stick-x',`${axes.x*44}px`);
-      element?.style.setProperty('--stick-y',`${axes.y*44}px`);
-    }
-    function reset(){
-      const captured=pointer;
-      pointer=null;
-      keys.clear();
-      move(0,0);
-      if(element?.hasPointerCapture(captured))element.releasePointerCapture(captured);
-    }
-    function movePointer(event){
-      if(event.pointerId!==pointer)return;
-      const box=element.getBoundingClientRect();
-      const x=(event.clientX-box.left-box.width/2)/50;
-      const y=(event.clientY-box.top-box.height/2)/50;
-      // Filtra pequenos desvios horizontais quando o gesto é quase vertical.
-      const filteredX=lockVertical?Math.sign(x)*Math.max(0,Math.abs(x)-.36*Math.abs(y)):x;
-      move(filteredX,y);
-    }
-    element?.addEventListener('pointerdown',event=>{
-      if(pointer!==null || event.button!==0)return;
-      event.preventDefault();
-      keys.clear();
-      pointer=event.pointerId;
-      element.setPointerCapture(pointer);
-      movePointer(event);
-    });
-    element?.addEventListener('pointermove',movePointer);
-    for(const type of ['pointerup','pointercancel','lostpointercapture']){
-      element?.addEventListener(type,event=>{if(event.pointerId===pointer)reset()});
-    }
-    for(const type of ['keydown','keyup']){
-      element?.addEventListener(type,event=>{
-        if(!supportedKeys.includes(event.key))return;
-        event.preventDefault();
-        if(pointer!==null)return;
-        if(type==='keydown')keys.add(event.key);
-        else keys.delete(event.key);
-        move(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),
-          Number(keys.has('ArrowDown'))-Number(keys.has('ArrowUp')));
-      });
-    }
-    element?.addEventListener('blur',reset);
-    return {axes,reset};
-  }
-  const moveStick=bindJoystick('xrMoveStick',true);
-  const depthStick=bindJoystick('xrDepthStick');
   function multiply4(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
   function translate4(x,y,z){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1])}
   function rotateY4(a){const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])}
@@ -849,17 +793,35 @@
       phase='iniciar o hit-test';
       const viewerSpace=await xrSession.requestReferenceSpace('viewer');const hitSource=await xrSession.requestHitTestSource({space:viewerSpace});
       phase='preparar a interface AR';
+      const session=xrSession;
+      const screenGestures=!session.domOverlayState||session.domOverlayState.type==='screen';
       let placed=null, inverseModel=null, renderedParts=[], selected=null, selectedMesh=null;
-      let floorScan=null;
-      let previousTime=null, x=0, z=0, height=0, xrYaw=0;
-      xrZoom.value='1';
+      let floorScan=null, screenView=null, offsetX=0, offsetZ=0;
+      const gesturePointers=new Map();
+      const dragThreshold=6;
+      let dragged=false, pinch=null;
+      function clearGesture(){
+        for(const id of gesturePointers.keys()){
+          if(xrTouch.hasPointerCapture(id))xrTouch.releasePointerCapture(id);
+        }
+        gesturePointers.clear();
+        dragged=false;
+        pinch=null;
+      }
+      function resetTransform(){
+        clearGesture();
+        offsetX=offsetZ=0;
+        xrZoom.value='1';
+        xrRotation.value=xrHeight.value='0';
+      }
+      resetTransform();
       xrMenu.open=false;
-      moveStick.reset();
-      depthStick.reset();
       syncXrView();
       const placementHint='Aponte a câmera para uma área plana do piso.';
       const scanningHint='Piso detectado. Posicionando o motor…';
-      const selectionHint='Toque em uma peça para ver seus detalhes.';
+      const selectionHint=screenGestures
+        ?'Arraste para mover · Pinça para zoom · Toque para selecionar'
+        :'Aponte para uma peça para selecioná-la.';
       xrHint.textContent=placementHint;
       function updateXrDetails(){
         const detail=placed&&getPartDetails(selected,selectedMesh);
@@ -891,22 +853,15 @@
         xrMenu.open=false;
       },listenerOptions);
       document.getElementById('xrReset').addEventListener('click',()=>{
-        x=z=height=xrYaw=0;
-        xrZoom.value='1';
-        moveStick.reset();
-        depthStick.reset();
+        resetTransform();
         setXrSelection();
         selectXrView('assembled');
         xrMenu.open=false;
       },listenerOptions);
-      document.body.classList.add('xr-active');
-      xrSession.addEventListener('select',event=>{
+      function pickFromRay(worldOrigin,worldDirection){
         if(!inverseModel)return;
-        const ray=event.frame.getPose(event.inputSource.targetRaySpace,referenceSpace);
-        if(!ray)return;
-        const matrix=ray.transform.matrix;
-        const origin=inverseModel.transformPoint(new DOMPoint(matrix[12],matrix[13],matrix[14]));
-        const direction=inverseModel.transformPoint(new DOMPoint(-matrix[8],-matrix[9],-matrix[10],0));
+        const origin=inverseModel.transformPoint(worldOrigin);
+        const direction=inverseModel.transformPoint(worldDirection);
         let distance=Infinity, picked=null, fallbackDistance=Infinity, fallbackPick=null, shellDistance=Infinity, shellPick=null;
         const xraySelection=isInternalSelection(selected,selectedMesh);
         const inspection=cutaway>0||xraySelection;
@@ -925,17 +880,100 @@
         const mesh=meshCards.has(picked)?picked:null;
         if(component===selected&&mesh===selectedMesh)setXrSelection();
         else setXrSelection(component||null,mesh);
-      });
+      }
+      session.addEventListener('select',event=>{
+        if(screenGestures&&event.inputSource.targetRayMode==='screen')return;
+        const ray=event.frame.getPose(event.inputSource.targetRaySpace,referenceSpace);
+        if(!ray)return;
+        const matrix=ray.transform.matrix;
+        pickFromRay(new DOMPoint(matrix[12],matrix[13],matrix[14]),new DOMPoint(-matrix[8],-matrix[9],-matrix[10],0));
+      },listenerOptions);
+      function screenRay(point,bounds){
+        const ndcX=2*(point.x-bounds.left)/bounds.width-1;
+        const ndcY=1-2*(point.y-bounds.top)/bounds.height;
+        const near=screenView.inverseProjection.transformPoint(new DOMPoint(ndcX,ndcY,-1));
+        const world=screenView.camera.transformPoint(new DOMPoint(near.x,near.y,near.z,0));
+        const length=Math.hypot(world.x,world.y,world.z);
+        return new DOMPoint(world.x/length,world.y/length,world.z/length,0);
+      }
+      function dragMotor(from,to){
+        const bounds=xrTouch.getBoundingClientRect();
+        const {camera,origin,projection}=screenView;
+        const distance=Math.max(.35,Math.hypot(placed[12]+offsetX-origin.x,placed[14]+offsetZ-origin.z));
+        const height=placed[13]+xrHeight.valueAsNumber;
+        const before=screenRay(from,bounds),after=screenRay(to,bounds);
+        const beforeDepth=(height-origin.y)/before.y,afterDepth=(height-origin.y)/after.y;
+        const maxDepth=Math.max(5,distance*2.5);
+        if(beforeDepth>0&&beforeDepth<maxDepth&&afterDepth>0&&afterDepth<maxDepth){
+          offsetX+=after.x*afterDepth-before.x*beforeDepth;
+          offsetZ+=after.z*afterDepth-before.z*beforeDepth;
+          return;
+        }
+        // Perto do horizonte, usa a escala da imagem para evitar saltos no piso.
+        const rightLength=Math.hypot(camera.m11,camera.m13);
+        if(rightLength<.001)return;
+        const rightX=camera.m11/rightLength,rightZ=camera.m13/rightLength;
+        const right=2*distance*(to.x-from.x)/(projection[0]*bounds.width);
+        const away=2*distance*(from.y-to.y)/(projection[5]*bounds.height);
+        offsetX+=rightX*right+rightZ*away;
+        offsetZ+=rightZ*right-rightX*away;
+      }
+      const pointFromEvent=event=>({x:event.clientX,y:event.clientY});
+      function pinchDistance(){
+        const [first,second]=gesturePointers.values();
+        return Math.hypot(first.x-second.x,first.y-second.y);
+      }
+      if(screenGestures){
+        // O DOM interpreta o gesto completo antes de decidir se houve um toque.
+        xrTouch.addEventListener('beforexrselect',event=>event.preventDefault(),listenerOptions);
+        xrTouch.addEventListener('pointerdown',event=>{
+          if(event.button!==0||!screenView||gesturePointers.size===2)return;
+          gesturePointers.set(event.pointerId,pointFromEvent(event));
+          xrTouch.setPointerCapture(event.pointerId);
+          if(gesturePointers.size===2){
+            dragged=true;
+            pinch={distance:pinchDistance(),zoom:xrZoom.valueAsNumber};
+          }
+        },listenerOptions);
+        xrTouch.addEventListener('pointermove',event=>{
+          const previous=gesturePointers.get(event.pointerId);
+          if(!previous||!screenView)return;
+          const point=pointFromEvent(event);
+          if(!dragged&&Math.hypot(point.x-previous.x,point.y-previous.y)<dragThreshold)return;
+          dragged=true;
+          gesturePointers.set(event.pointerId,point);
+          if(pinch){
+            const distance=pinchDistance();
+            if(pinch.distance>=1)xrZoom.valueAsNumber=pinch.zoom*distance/pinch.distance;
+            else if(distance>=1)pinch.distance=distance;
+          }else dragMotor(previous,point);
+        },listenerOptions);
+        function endPointer(event){
+          const previous=gesturePointers.get(event.pointerId);
+          if(!previous)return;
+          const point=pointFromEvent(event);
+          const tap=event.type==='pointerup'&&!dragged&&Math.hypot(point.x-previous.x,point.y-previous.y)<dragThreshold;
+          gesturePointers.delete(event.pointerId);
+          pinch=null;
+          if(!gesturePointers.size)dragged=false;
+          if(tap&&screenView){
+            const direction=screenRay(point,xrTouch.getBoundingClientRect());
+            pickFromRay(screenView.origin,direction);
+          }
+        }
+        for(const type of ['pointerup','pointercancel','lostpointercapture']){
+          xrTouch.addEventListener(type,endPointer,listenerOptions);
+        }
+      }
+      document.body.classList.add('xr-active');
       gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.clearColor(0,0,0,0);
       gl.depthFunc(gl.LEQUAL);
       gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
       const arButton=document.getElementById('arBtn');
-      const session=xrSession;
       session.addEventListener('end',()=>{
         controls.abort();
         xrMenu.open=false;
-        moveStick.reset();
-        depthStick.reset();
+        clearGesture();
         document.body.classList.remove('xr-active');
         arButton.textContent='Ver no meu espaço';
         xrSession=null;window.motorXRSession=null;scheduleDraw();
@@ -945,13 +983,15 @@
         if(xrSession!==session)return;
         session.requestAnimationFrame(frame);
         const pose=xrFrame.getViewerPose(referenceSpace);
-        if(!pose){inverseModel=null;previousTime=null;floorScan=null;return}
+        if(!pose){
+          inverseModel=null;screenView=null;floorScan=null;
+          clearGesture();
+          return;
+        }
         advanceView(performance.now());
         const xraySelection=isInternalSelection(selected,selectedMesh);
         const inspection=cutaway>0||xraySelection;
         const highlightOnly=isIC611||(selectedMotor==='w50'&&ventilationShellParts.has(selectedMesh));
-        const dt=previousTime===null?0:Math.max(0,Math.min(.05,(time-previousTime)/1000));
-        previousTime=time;
         if(!placed){
           let point=null;
           for(const hit of xrFrame.getHitTestResults(hitSource)){
@@ -981,36 +1021,23 @@
           if(xrHint.textContent!==hint)xrHint.textContent=hint;
         }
         let model=null, groundModel=null;
+        const height=xrHeight.valueAsNumber;
         if(placed){
-          xrYaw=(xrYaw+moveStick.axes.x*1.8*dt)%(2*Math.PI);
-          height=Math.min(2,Math.max(0,height-moveStick.axes.y*.65*dt));
-          const cameraMatrix=pose.transform?.matrix;
-          if(cameraMatrix && depthStick.axes.x){
-            const horizontal=Math.hypot(cameraMatrix[0],cameraMatrix[2]);
-            if(horizontal>.001){
-              const step=depthStick.axes.x*.95*dt/horizontal;
-              x+=cameraMatrix[0]*step;z+=cameraMatrix[2]*step;
-            }
-          }
-          const camera=pose.transform?.position;
-          if(camera && depthStick.axes.y){
-            const dx=placed[12]+x-camera.x,dz=placed[14]+z-camera.z;
-            const distance=Math.hypot(dx,dz);
-            if(distance>.001){
-              const movement=-depthStick.axes.y*.95*dt;
-              const step=movement>0?Math.min(movement,Math.max(0,6-distance))
-                :Math.max(movement,Math.min(0,.35-distance));
-              x+=dx/distance*step;z+=dz/distance*step;
-            }
-          }
-          const anchored=multiply4(translate4(x,0,z),placed);
-          groundModel=multiply4(anchored,multiply4(rotateY4(xrYaw),multiply4(scale4(.25*Number(xrZoom.value)),translate4(0,-floor,0))));
+          const yaw=xrRotation.valueAsNumber*Math.PI/180;
+          const anchored=multiply4(translate4(offsetX,0,offsetZ),placed);
+          groundModel=multiply4(anchored,multiply4(rotateY4(yaw),multiply4(scale4(.25*xrZoom.valueAsNumber),translate4(0,-floor,0))));
           model=multiply4(translate4(0,height,0),groundModel);
         }
         if(model){
           inverseModel=DOMMatrix.fromFloat32Array(model).inverse();
           renderedParts=buffers.filter(item=>xrPartVisible(item.part,selected,inspection))
             .map(item=>({item,off:partOffset(item.part)}));
+          if(screenGestures&&pose.views.length){
+            const view=pose.views[0],projection=view.projectionMatrix;
+            const camera=DOMMatrix.fromFloat32Array(view.transform.inverse.matrix).invertSelf();
+            screenView={camera,projection,origin:camera.transformPoint(new DOMPoint()),
+              inverseProjection:DOMMatrix.fromFloat32Array(projection).invertSelf()};
+          }
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
         for(const view of pose.views){

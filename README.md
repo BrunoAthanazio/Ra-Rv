@@ -48,10 +48,10 @@ Use um navegador compatível com **WebXR immersive-ar**, **Hit Test** e **DOM Ov
 
 1. Toque em **Ver no meu espaço**, conceda as permissões solicitadas e aponte a câmera para uma área plana do piso.
 2. Aguarde o motor aparecer. O scanner confirma uma superfície quase horizontal com pelo menos três leituras de altura compatível ao longo de no mínimo 90 ms. O ponto lido pode se deslocar pelo piso durante a confirmação. Depois de posicionar o motor, o site encerra o hit-test e usa a posição escolhida como referência durante a sessão.
-3. Use o **joystick esquerdo** para girar o motor na horizontal ou alterar sua altura. Pequenos desvios laterais em gestos verticais são filtrados. O motor pode descer até o piso.
-4. Use o **joystick direito** para deslocar o motor para os lados em relação à câmera. Para cima, o motor se afasta. Para baixo, se aproxima. Os dois joysticks aceitam as setas quando estão em foco.
-5. Abra **Controles** para escolher a vista **Montado**, **Explodido** ou **Interno**, ajustar o zoom ou selecionar um componente pela lista. Também é possível tocar diretamente em uma peça para ver seus detalhes. O modo raio-X segue as regras de transparência e oclusão do visualizador 3D. Toque de novo na peça ou em uma área vazia para limpar a seleção.
-6. Use **Reiniciar** para restaurar a vista montada, o zoom e a posição inicial, mantendo o motor ancorado ao piso detectado. Use **Sair da RA** para encerrar a sessão.
+3. Arraste com um dedo para mover o motor sobre o piso. Afaste ou aproxime dois dedos para ajustar o zoom.
+4. Toque em uma peça para ver seus detalhes. Toque de novo na peça ou em uma área vazia para limpar a seleção. O modo raio-X segue as regras de transparência e oclusão do visualizador 3D.
+5. Abra **Controles** para escolher a vista **Montado**, **Explodido** ou **Interno**, ajustar o zoom, o giro ou a altura e selecionar uma peça pela lista.
+6. Use **Reiniciar** para restaurar a vista montada, o zoom, o giro e a posição inicial no piso detectado. Use **Sair da RA** para encerrar a sessão.
 
 ## Etapas do projeto, em ordem cronológica
 
@@ -201,7 +201,7 @@ for group in nodes:
 | Arquivo | Responsabilidade |
 | --- | --- |
 | `index.html` | Estrutura da página, controles, descrições dos componentes e painel de realidade aumentada. |
-| `visualizador.css` | Layout responsivo, tipografia, cards, rolagem da lista e aparência dos joysticks. |
+| `visualizador.css` | Layout responsivo, tipografia, cards, rolagem da lista e controles da RA. |
 | `motor-w22.glb` | Geometria, materiais, hierarquia e deslocamentos do modelo convertido. |
 | `motor-w50.glb` e `motor-w60-ic611.glb` | Modelos do W50 e do W60 IC611. |
 | `catalogo-ic611.js` | Fichas e grupos de componentes do W60 IC611. |
@@ -217,7 +217,7 @@ for group in nodes:
 - **Carregamento.** No Chrome DevTools, confirme que CSS, JavaScript, GLB e foto retornam HTTP 200. Se aparecer “Falha ao abrir o modelo”, confirme que a página está sendo servida por HTTP e que o GLB está ao lado do HTML.
 - **Interface.** Confira as vistas, a seleção, o botão **Reiniciar**, a ordem das colunas no desktop e a rolagem da lista de componentes. As verificações automatizadas no Chrome cobriram larguras de 320, 390, 768 e 1440 px durante o desenvolvimento.
 - **AR simulada.** O teste comparou os estados do visualizador e do WebGL com sessões WebXR simuladas via Chrome DevTools Protocol. Os scripts temporários de teste foram usados fora do repositório.
-- **AR em aparelho real.** Teste com o Android em HTTPS, confirme a detecção do piso, experimente os joysticks e selecione peças nas duas vistas. Se a sessão não abrir, verifique as permissões, a disponibilidade do ARCore e o suporte a Hit Test e DOM Overlay. O tempo até o primeiro ponto válido depende do aparelho e do ambiente.
+- **AR em aparelho real.** Teste com o Android em HTTPS, confirme a detecção do piso, experimente o arraste e a pinça e selecione peças nas diferentes vistas. Se a sessão não abrir, verifique as permissões, a disponibilidade do ARCore e o suporte a Hit Test e DOM Overlay. O tempo até o primeiro ponto válido depende do aparelho e do ambiente.
 - **Publicação.** No seu repositório GitHub, abra **Settings → Pages** e selecione a publicação pela branch `main` e pasta raiz, se esse for o local do `index.html`. Abra a URL HTTPS informada pelo GitHub e confira se os arquivos estáticos carregam. [Configurar a origem de publicação no GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) · [Configurar HTTPS no GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https)
 
 ## Referências e limites do protótipo
