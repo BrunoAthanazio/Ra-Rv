@@ -49,8 +49,8 @@ Use um navegador compatível com **WebXR immersive-ar**, **Hit Test** e **DOM Ov
 2. Aguarde o motor aparecer. O scanner confirma uma superfície quase horizontal com pelo menos três leituras de altura compatível ao longo de no mínimo 90 ms. O ponto lido pode se deslocar pelo piso durante a confirmação. Depois de posicionar o motor, o site encerra o hit-test e usa a posição escolhida como referência durante a sessão.
 3. Use o **joystick esquerdo** para girar o motor na horizontal ou alterar sua altura. Pequenos desvios laterais em gestos verticais são filtrados. O motor pode descer até o piso.
 4. Use o **joystick direito** para deslocar o motor para os lados em relação à câmera. Para cima, o motor se afasta. Para baixo, se aproxima. Os dois joysticks aceitam as setas quando estão em foco.
-5. Use **Explodir motor** ou **Montar motor** para alternar as vistas. Toque em uma peça para exibir seu nome e descrição. A peça fica opaca e em destaque, e as demais ficam translúcidas. Toque de novo na peça ou em uma área vazia para limpar a seleção.
-6. Use **Sair da realidade aumentada** para encerrar a sessão.
+5. Abra **Controles** para escolher a vista **Montado**, **Explodido** ou **Interno**, ajustar o zoom ou selecionar um componente pela lista. Também é possível tocar diretamente em uma peça para ver seus detalhes. O modo raio-X segue as regras de transparência e oclusão do visualizador 3D. Toque de novo na peça ou em uma área vazia para limpar a seleção.
+6. Use **Reiniciar** para restaurar a vista montada, o zoom e a posição inicial, mantendo o motor ancorado ao piso detectado. Use **Sair da RA** para encerrar a sessão.
 
 ## Etapas do projeto, em ordem cronológica
 

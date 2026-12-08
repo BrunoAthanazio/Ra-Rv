@@ -50,7 +50,15 @@ async function carregarMotorW22(url) {
     FrontEndShield: 'endcapL',
     RearEndShield: 'endcapR',
     CoolingFan: 'fan',
-    FanCover: 'fanGuard'
+    FanCover: 'fanGuard',
+    EndcapL: 'endcapL',
+    EndcapR: 'endcapR',
+    Terminal: 'terminal',
+    housing:'housing', 'cooling-fins':'cooling-fins', 'mounting-base':'mounting-base', 'temperature-sensors':'temperature-sensors',
+    stator:'stator', windings:'windings', 'internal-air':'internal-air', rotor:'rotor', shaft:'shaft',
+    'front-bearing':'front-bearing', 'rear-bearing':'rear-bearing', 'front-shield':'front-shield', 'rear-shield':'rear-shield',
+    'air-deflector':'air-deflector', fan:'fan', 'fan-cover':'fan-cover',
+    'terminal-box':'terminal-box', 'terminal-lid':'terminal-lid', terminals:'terminals'
   };
 
   const scale = 0.70;
@@ -78,9 +86,10 @@ async function carregarMotorW22(url) {
           .map(value => value <= 0.0031308
             ? 12.92 * value
             : 1.055 * value ** (1 / 2.4) - 0.055);
-        const translation = node.translation.map(
-          (value, index) => value + group.translation[index]
-        );
+        if(url.toLowerCase().includes('w50'))for(let i=0;i<rgb.length;i++)rgb[i]*=.88;
+        const nodeTranslation=node.translation||[0,0,0];
+        const groupTranslation=group.translation||[0,0,0];
+        const translation=nodeTranslation.map((value,index)=>value+groupTranslation[index]);
         const vertices = new Float32Array(positions.length * 2);
 
         // Intercala a posição e a normal de cada vértice no mesmo buffer.
