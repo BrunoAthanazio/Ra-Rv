@@ -9,13 +9,22 @@
 </head>
 <body>
   <header class="header-band">
-    <div class="shell topbar"><div class="brand"><strong>WEG</strong><span>Visualizador de motores</span></div></div>
+    <div class="shell topbar">
+      <div class="brand">
+        <strong>WEG</strong>
+        <span>Visualizador de motores</span>
+      </div>
+    </div>
   </header>
   <main class="shell layout">
     <div class="title-row">
       <div class="eyebrow">Motores elétricos</div>
       <h1 id="motorTitle">Motor W22</h1>
-      <label class="motor-picker-label" for="motorPicker">Modelo</label><select id="motorPicker" aria-label="Selecionar modelo do motor"><option value="w22">WEG W22</option><option value="w50">WEG W50</option><option value="w60-ic611">WEG W60 IC611</option></select>
+      <label class="motor-picker-label" for="motorPicker">Modelo</label><select id="motorPicker" aria-label="Selecionar modelo do motor">
+        <option value="w22">WEG W22</option>
+        <option value="w50">WEG W50</option>
+        <option value="w60-ic611">WEG W60 IC611</option>
+      </select>
       <p class="subtitle">Explore os componentes do motor trifásico em 3D e realidade aumentada.</p>
     </div>
     <section class="main" aria-label="Visualizador e componentes">
@@ -29,28 +38,114 @@
           </div>
         </div>
         <div class="stage" id="stage">
-          <div class="motor-wrap"><svg class="motor-svg" viewBox="0 0 850 430" role="img" aria-label="Ilustração técnica interativa de motor elétrico industrial verde"><defs>
-            <linearGradient id="body" x2="0" y2="1"><stop stop-color="#79a844"/><stop offset=".38" stop-color="#507c32"/><stop offset="1" stop-color="#2e5127"/></linearGradient><linearGradient id="light" x2="0" y2="1"><stop stop-color="#9cc55e"/><stop offset="1" stop-color="#416b2d"/></linearGradient><linearGradient id="dark" x2="0" y2="1"><stop stop-color="#4e7137"/><stop offset="1" stop-color="#263b25"/></linearGradient><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#d8ded0"/><stop offset=".45" stop-color="#859084"/><stop offset="1" stop-color="#48534a"/></linearGradient><linearGradient id="shaft" x2="0" y2="1"><stop stop-color="#e4e8de"/><stop offset=".45" stop-color="#929b8f"/><stop offset="1" stop-color="#565f56"/></linearGradient><pattern id="fins" width="15" height="1" patternUnits="userSpaceOnUse"><path d="M0 0H15" stroke="#a1c76a" stroke-opacity=".46" stroke-width="2"/></pattern></defs>
-            <ellipse cx="422" cy="371" rx="330" ry="29" fill="#080c08" opacity=".46"/>
-            <!-- Base e pés de fixação do motor. -->
-            <g fill="#35552b" stroke="#263d24" stroke-width="3"><path d="M208 313h95v46h-20v-17h-58v17h-17z"/><path d="M520 313h107v46h-18v-17h-70v17h-19z"/><path d="M183 352h122v11H183zM514 352h128v11H514z"/></g>
-            <!-- Carcaça externa do motor. -->
-            <g class="part part-cover" data-part="housing"><path d="M207 126Q207 96 239 89L526 82Q563 84 583 111L624 142V288Q612 311 582 319L252 324Q211 315 202 286Z" fill="url(#body)" stroke="#263d25" stroke-width="5"/><path d="M217 135Q221 108 247 103L532 97Q554 101 572 123L608 151V278Q593 299 573 304L254 309Q222 303 216 281Z" fill="url(#fins)" opacity=".65"/><path d="M238 107Q251 98 271 99L555 96L581 123L584 283Q570 299 551 301L248 302Q223 294 222 278V137Z" fill="none" stroke="#a4cd69" stroke-opacity=".42" stroke-width="3"/><path d="M203 144Q193 140 184 151V264Q191 280 205 275Z" fill="url(#dark)" stroke="#263d25" stroke-width="4"/><path d="M616 143Q631 139 638 155V266Q633 282 617 279Z" fill="#456632" stroke="#263d25" stroke-width="4"/><circle cx="264" cy="132" r="5" fill="#c3d59d"/><circle cx="567" cy="133" r="5" fill="#c3d59d"/><circle cx="258" cy="280" r="5" fill="#c3d59d"/><circle cx="570" cy="277" r="5" fill="#c3d59d"/><path d="M352 166h127v71H352z" fill="#31562d" opacity=".62"/><path d="M372 183h90v32h-90z" fill="#b8d88c" opacity=".16"/><text x="417" y="205" fill="#e3edcd" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" letter-spacing="2">WEG</text><text x="416" y="225" fill="#b6ca9b" text-anchor="middle" font-family="Arial" font-size="8" letter-spacing="2">W22 · IE3</text></g>
-            <!-- Corte do estator, visível na vista explodida. -->
-            <g class="part part-stator" data-part="stator" opacity="0"><path d="M264 137h274v138H264z" fill="#243527" stroke="#a5c66a" stroke-width="4"/><path d="M282 150h237v111H282z" fill="#b56f36" opacity=".8"/><path d="M295 160h211v91H295z" fill="#27352b" stroke="#d69b56" stroke-width="7"/><path d="M312 170h177v70H312z" fill="#6b7a69"/><path d="M340 171v68M371 171v68M402 171v68M433 171v68M464 171v68" stroke="#d49751" stroke-width="7"/></g>
-            <!-- Rotor e eixo central. -->
-            <g class="part part-rotor" data-part="rotor"><path d="M298 191h244v39H298z" fill="#929b8e" stroke="#4c584d" stroke-width="4"/><path d="M310 196h216v29H310z" fill="#c2c9bb" opacity=".45"/><path d="M320 193v35M335 193v35M350 193v35M365 193v35M380 193v35M395 193v35M410 193v35M425 193v35M440 193v35M455 193v35M470 193v35M485 193v35M500 193v35" stroke="#586458" stroke-width="2"/></g>
-            <g class="part part-shaft" data-part="shaft"><path d="M626 198h114v26H626z" fill="url(#shaft)" stroke="#424c43" stroke-width="3"/><path d="M738 202h15v18h-15z" fill="#414b42"/><path d="M629 195v32" stroke="#e5e9de" stroke-width="2" opacity=".6"/></g>
-            <!-- Flange frontal. -->
-            <g class="part part-flange" data-part="flange"><ellipse cx="639" cy="211" rx="27" ry="79" fill="url(#metal)" stroke="#38433a" stroke-width="5"/><ellipse cx="644" cy="211" rx="17" ry="55" fill="#657165" stroke="#d3d9cd" stroke-width="3"/><ellipse cx="649" cy="211" rx="9" ry="39" fill="#303c32"/><circle cx="639" cy="151" r="5" fill="#323d33"/><circle cx="639" cy="271" r="5" fill="#323d33"/></g>
-            <!-- Proteção traseira do ventilador. -->
-            <g class="part part-fan" data-part="fan"><path d="M184 143Q153 146 144 172V248Q152 274 184 278L202 267V152Z" fill="url(#dark)" stroke="#243a22" stroke-width="5"/><path d="M155 164Q169 151 190 154V265Q169 269 155 254Z" fill="#273c26" stroke="#89ad52" stroke-width="2"/><path d="M160 171l28 9M157 188l31 8M157 207h31M158 226l30-8M161 245l27-10" stroke="#688d42" stroke-width="4"/><ellipse cx="153" cy="210" rx="9" ry="37" fill="#1d2d1e" stroke="#526d36" stroke-width="3"/></g>
-            <!-- Caixa de ligação elétrica. -->
-            <g class="part part-terminal" data-part="terminal"><path d="M353 82V48Q356 38 369 37H476Q489 39 490 49V86Z" fill="#4d7335" stroke="#263d25" stroke-width="5"/><path d="M367 43h109v30H367z" fill="url(#light)"/><path d="M360 77h124v12H360z" fill="#344f2c"/><path d="M377 48v22M402 48v22M427 48v22M452 48v22" stroke="#789c4f" stroke-width="2"/><circle cx="371" cy="81" r="3" fill="#d4dfbd"/><circle cx="475" cy="81" r="3" fill="#d4dfbd"/></g>
-          </svg></div>
-          <div class="stage-foot">Arraste para girar · Clique nas peças</div><div class="toast" id="toast" role="status"></div>
+          <div class="motor-wrap">
+            <svg class="motor-svg" viewBox="0 0 850 430" role="img" aria-label="Ilustração técnica interativa de motor elétrico industrial verde">
+              <defs>
+                <linearGradient id="body" x2="0" y2="1">
+                  <stop stop-color="#79a844"/>
+                  <stop offset=".38" stop-color="#507c32"/>
+                  <stop offset="1" stop-color="#2e5127"/>
+                </linearGradient>
+                <linearGradient id="light" x2="0" y2="1">
+                  <stop stop-color="#9cc55e"/>
+                  <stop offset="1" stop-color="#416b2d"/>
+                </linearGradient>
+                <linearGradient id="dark" x2="0" y2="1">
+                  <stop stop-color="#4e7137"/>
+                  <stop offset="1" stop-color="#263b25"/>
+                </linearGradient>
+                <linearGradient id="metal" x2="0" y2="1">
+                  <stop stop-color="#d8ded0"/>
+                  <stop offset=".45" stop-color="#859084"/>
+                  <stop offset="1" stop-color="#48534a"/>
+                </linearGradient>
+                <linearGradient id="shaft" x2="0" y2="1">
+                  <stop stop-color="#e4e8de"/>
+                  <stop offset=".45" stop-color="#929b8f"/>
+                  <stop offset="1" stop-color="#565f56"/>
+                </linearGradient>
+                <pattern id="fins" width="15" height="1" patternUnits="userSpaceOnUse">
+                  <path d="M0 0H15" stroke="#a1c76a" stroke-opacity=".46" stroke-width="2"/>
+                </pattern>
+              </defs>
+              <ellipse cx="422" cy="371" rx="330" ry="29" fill="#080c08" opacity=".46"/>
+              <!-- Base e pés de fixação do motor. -->
+              <g fill="#35552b" stroke="#263d24" stroke-width="3">
+                <path d="M208 313h95v46h-20v-17h-58v17h-17z"/>
+                <path d="M520 313h107v46h-18v-17h-70v17h-19z"/>
+                <path d="M183 352h122v11H183zM514 352h128v11H514z"/>
+              </g>
+              <!-- Carcaça externa do motor. -->
+              <g class="part part-cover" data-part="housing">
+                <path d="M207 126Q207 96 239 89L526 82Q563 84 583 111L624 142V288Q612 311 582 319L252 324Q211 315 202 286Z" fill="url(#body)" stroke="#263d25" stroke-width="5"/>
+                <path d="M217 135Q221 108 247 103L532 97Q554 101 572 123L608 151V278Q593 299 573 304L254 309Q222 303 216 281Z" fill="url(#fins)" opacity=".65"/>
+                <path d="M238 107Q251 98 271 99L555 96L581 123L584 283Q570 299 551 301L248 302Q223 294 222 278V137Z" fill="none" stroke="#a4cd69" stroke-opacity=".42" stroke-width="3"/>
+                <path d="M203 144Q193 140 184 151V264Q191 280 205 275Z" fill="url(#dark)" stroke="#263d25" stroke-width="4"/>
+                <path d="M616 143Q631 139 638 155V266Q633 282 617 279Z" fill="#456632" stroke="#263d25" stroke-width="4"/>
+                <circle cx="264" cy="132" r="5" fill="#c3d59d"/>
+                <circle cx="567" cy="133" r="5" fill="#c3d59d"/>
+                <circle cx="258" cy="280" r="5" fill="#c3d59d"/>
+                <circle cx="570" cy="277" r="5" fill="#c3d59d"/>
+                <path d="M352 166h127v71H352z" fill="#31562d" opacity=".62"/>
+                <path d="M372 183h90v32h-90z" fill="#b8d88c" opacity=".16"/>
+                <text x="417" y="205" fill="#e3edcd" text-anchor="middle" font-family="Arial" font-size="20" font-weight="bold" letter-spacing="2">WEG</text>
+                <text x="416" y="225" fill="#b6ca9b" text-anchor="middle" font-family="Arial" font-size="8" letter-spacing="2">W22 · IE3</text>
+              </g>
+              <!-- Corte do estator, visível na vista explodida. -->
+              <g class="part part-stator" data-part="stator" opacity="0">
+                <path d="M264 137h274v138H264z" fill="#243527" stroke="#a5c66a" stroke-width="4"/>
+                <path d="M282 150h237v111H282z" fill="#b56f36" opacity=".8"/>
+                <path d="M295 160h211v91H295z" fill="#27352b" stroke="#d69b56" stroke-width="7"/>
+                <path d="M312 170h177v70H312z" fill="#6b7a69"/>
+                <path d="M340 171v68M371 171v68M402 171v68M433 171v68M464 171v68" stroke="#d49751" stroke-width="7"/>
+              </g>
+              <!-- Rotor e eixo central. -->
+              <g class="part part-rotor" data-part="rotor">
+                <path d="M298 191h244v39H298z" fill="#929b8e" stroke="#4c584d" stroke-width="4"/>
+                <path d="M310 196h216v29H310z" fill="#c2c9bb" opacity=".45"/>
+                <path d="M320 193v35M335 193v35M350 193v35M365 193v35M380 193v35M395 193v35M410 193v35M425 193v35M440 193v35M455 193v35M470 193v35M485 193v35M500 193v35" stroke="#586458" stroke-width="2"/>
+              </g>
+              <g class="part part-shaft" data-part="shaft">
+                <path d="M626 198h114v26H626z" fill="url(#shaft)" stroke="#424c43" stroke-width="3"/>
+                <path d="M738 202h15v18h-15z" fill="#414b42"/>
+                <path d="M629 195v32" stroke="#e5e9de" stroke-width="2" opacity=".6"/>
+              </g>
+              <!-- Flange frontal. -->
+              <g class="part part-flange" data-part="flange">
+                <ellipse cx="639" cy="211" rx="27" ry="79" fill="url(#metal)" stroke="#38433a" stroke-width="5"/>
+                <ellipse cx="644" cy="211" rx="17" ry="55" fill="#657165" stroke="#d3d9cd" stroke-width="3"/>
+                <ellipse cx="649" cy="211" rx="9" ry="39" fill="#303c32"/>
+                <circle cx="639" cy="151" r="5" fill="#323d33"/>
+                <circle cx="639" cy="271" r="5" fill="#323d33"/>
+              </g>
+              <!-- Proteção traseira do ventilador. -->
+              <g class="part part-fan" data-part="fan">
+                <path d="M184 143Q153 146 144 172V248Q152 274 184 278L202 267V152Z" fill="url(#dark)" stroke="#243a22" stroke-width="5"/>
+                <path d="M155 164Q169 151 190 154V265Q169 269 155 254Z" fill="#273c26" stroke="#89ad52" stroke-width="2"/>
+                <path d="M160 171l28 9M157 188l31 8M157 207h31M158 226l30-8M161 245l27-10" stroke="#688d42" stroke-width="4"/>
+                <ellipse cx="153" cy="210" rx="9" ry="37" fill="#1d2d1e" stroke="#526d36" stroke-width="3"/>
+              </g>
+              <!-- Caixa de ligação elétrica. -->
+              <g class="part part-terminal" data-part="terminal">
+                <path d="M353 82V48Q356 38 369 37H476Q489 39 490 49V86Z" fill="#4d7335" stroke="#263d25" stroke-width="5"/>
+                <path d="M367 43h109v30H367z" fill="url(#light)"/>
+                <path d="M360 77h124v12H360z" fill="#344f2c"/>
+                <path d="M377 48v22M402 48v22M427 48v22M452 48v22" stroke="#789c4f" stroke-width="2"/>
+                <circle cx="371" cy="81" r="3" fill="#d4dfbd"/>
+                <circle cx="475" cy="81" r="3" fill="#d4dfbd"/>
+              </g>
+            </svg>
+          </div>
+          <div class="stage-foot">Arraste para girar · Clique nas peças</div>
+          <div class="toast" id="toast" role="status"></div>
         </div>
-        <div class="toolbar"><div class="tool-hint"><b id="hintTitle">Motor W22</b><br><span id="hintText">Selecione um componente para explorar</span></div><div class="tool-buttons"><button class="secondary" id="resetBtn">Reiniciar</button><button class="primary" id="arBtn">Ver no meu espaço</button></div></div>
+        <div class="toolbar">
+          <div class="tool-hint"><b id="hintTitle">Motor W22</b><br><span id="hintText">Selecione um componente para explorar</span></div>
+          <div class="tool-buttons">
+            <button class="secondary" id="resetBtn">Reiniciar</button>
+            <button class="primary" id="arBtn">Ver no meu espaço</button>
+          </div>
+        </div>
         <div class="focus-box" aria-live="polite">
           <div class="focus-label">Componente em foco</div>
           <h3 id="focusTitle">Explore o motor</h3>
@@ -58,23 +153,61 @@
         </div>
       </div>
     </section>
-      <section class="components-panel" aria-labelledby="componentsTitle">
-        <div class="parts-head"><h2 id="componentsTitle">Componentes do motor</h2><span>9 componentes</span></div>
-        <div class="part-list" id="partList" tabindex="0" role="region" aria-labelledby="componentsTitle"><button class="part-card" aria-pressed="false" data-card="casing"><strong>Carcaça</strong><small>Estrutura e aletas de refrigeração</small></button><button class="part-card" aria-pressed="false" data-card="stator"><strong>Estator</strong><small>Núcleo laminado e enrolamentos</small></button><button class="part-card" aria-pressed="false" data-card="rotor"><strong>Rotor</strong><small>Gaiola condutora girante</small></button><button class="part-card" aria-pressed="false" data-card="shaft"><strong>Eixo</strong><small>Transmissão mecânica</small></button><button class="part-card" aria-pressed="false" data-card="bearings"><strong>Rolamentos</strong><small>Apoio do eixo nos dois lados</small></button><button class="part-card" aria-pressed="false" data-card="endcaps"><strong>Tampas</strong><small>Fechamento frontal e traseiro</small></button><button class="part-card" aria-pressed="false" data-card="fan"><strong>Ventilador</strong><small>Impulsor de refrigeração</small></button><button class="part-card" aria-pressed="false" data-card="fanGuard"><strong>Proteção do ventilador</strong><small>Carcaça protetora traseira</small></button><button class="part-card" aria-pressed="false" data-card="terminal"><strong>Caixa de ligação</strong><small>Terminais elétricos protegidos</small></button></div>
-      </section>
-      <aside class="sidebar" aria-labelledby="productTitle">
-        <div class="side-title"><h2 id="productTitle">Ficha do motor</h2></div>
-        <div class="product-image"><img id="motorProductImage" src="./w22-weg.webp" alt="Motor industrial WEG W22"></div>
-        <div class="sidebar-content">
-          <p class="description" id="motorDescription">Motor elétrico WEG W22 para aplicações industriais.</p>
-          <dl class="specs">
-            <div class="spec"><dt>Linha</dt><dd id="motorLine">W22</dd></div>
-            <div class="spec"><dt>Tipo</dt><dd id="motorType">Trifásico</dd></div>
-            <div class="spec"><dt>Construção</dt><dd id="motorBuild">Fechada</dd></div>
-          </dl>
-        </div>
-      </aside>
+    <section class="components-panel" aria-labelledby="componentsTitle">
+      <div class="parts-head"><h2 id="componentsTitle">Componentes do motor</h2><span>9 componentes</span></div>
+      <div class="part-list" id="partList" tabindex="0" role="region" aria-labelledby="componentsTitle">
+        <button class="part-card" aria-pressed="false" data-card="casing">
+          <strong>Carcaça</strong>
+          <small>Estrutura e aletas de refrigeração</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="stator">
+          <strong>Estator</strong>
+          <small>Núcleo laminado e enrolamentos</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="rotor">
+          <strong>Rotor</strong>
+          <small>Gaiola condutora girante</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="shaft">
+          <strong>Eixo</strong>
+          <small>Transmissão mecânica</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="bearings">
+          <strong>Rolamentos</strong>
+          <small>Apoio do eixo nos dois lados</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="endcaps">
+          <strong>Tampas</strong>
+          <small>Fechamento frontal e traseiro</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="fan">
+          <strong>Ventilador</strong>
+          <small>Impulsor de refrigeração</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="fanGuard">
+          <strong>Proteção do ventilador</strong>
+          <small>Carcaça protetora traseira</small>
+        </button>
+        <button class="part-card" aria-pressed="false" data-card="terminal">
+          <strong>Caixa de ligação</strong>
+          <small>Terminais elétricos protegidos</small>
+        </button>
+      </div>
+    </section>
+    <aside class="sidebar" aria-labelledby="productTitle">
+      <div class="side-title"><h2 id="productTitle">Ficha do motor</h2></div>
+      <div class="product-image"><img id="motorProductImage" src="./w22-weg.webp" alt="Motor industrial WEG W22"></div>
+      <div class="sidebar-content">
+        <p class="description" id="motorDescription">Motor elétrico WEG W22 para aplicações industriais.</p>
+        <dl class="specs">
+          <div class="spec"><dt>Linha</dt><dd id="motorLine">W22</dd></div>
+          <div class="spec"><dt>Tipo</dt><dd id="motorType">Trifásico</dd></div>
+          <div class="spec"><dt>Construção</dt><dd id="motorBuild">Fechada</dd></div>
+        </dl>
+      </div>
+    </aside>
   </main>
+  <!-- Controles sobre a câmera em dispositivos com suporte a DOM Overlay. -->
   <div id="xrOverlay">
     <div id="xrTouch" aria-hidden="true"></div>
     <button id="xrExit" type="button" aria-label="Sair da realidade aumentada">Sair da RA</button>
@@ -109,96 +242,261 @@
   <script src="./catalogo-ic611.js"></script>
   <script>
     // Textos apresentados quando cada componente é selecionado.
-    const details={casing:{title:'Carcaça',text:'Estrutura externa com aletas que protege o conjunto e ajuda a dissipar o calor.',hint:'Estrutura e aletas de refrigeração.'},stator:{title:'Estator',text:'Núcleo laminado e enrolamentos fixos que produzem o campo magnético do motor.',hint:'Núcleo laminado e enrolamentos de cobre.'},rotor:{title:'Rotor',text:'Gaiola condutora que gira dentro do estator e transforma o campo magnético em torque.',hint:'Gaiola condutora girante.'},shaft:{title:'Eixo',text:'Peça que atravessa o rotor e leva a potência mecânica para a aplicação.',hint:'Transmissão mecânica.'},bearings:{title:'Rolamentos',text:'Rolamentos nas duas extremidades sustentam o eixo e permitem sua rotação.',hint:'Apoio do eixo nos dois lados.'},endcaps:{title:'Tampas',text:'Tampas dianteira e traseira fecham a carcaça e alojam os rolamentos.',hint:'Fechamento e alojamento dos rolamentos.'},fan:{title:'Ventilador',text:'Impulsor traseiro que movimenta o ar para refrigerar o motor durante o funcionamento.',hint:'Impulsor de refrigeração.'},fanGuard:{title:'Proteção do ventilador',text:'Cobertura traseira que protege o ventilador e direciona o fluxo de ar.',hint:'Proteção traseira e guia do fluxo de ar.'},terminal:{title:'Caixa de ligação',text:'Compartimento que protege os terminais usados para conectar o motor à alimentação elétrica.',hint:'Terminais elétricos protegidos.'}};
-    const stage=document.getElementById('stage'),toast=document.getElementById('toast');let toastTimer,angle=0;
-    const motorPicker=document.getElementById('motorPicker');
-    motorPicker.value=new URLSearchParams(location.search).get('motor')||'w22';
-    if(!motorPicker.value)motorPicker.value='w22';
-    const motorId=motorPicker.value;
-    const product={
-      w50:{name:'W50',image:'w50-preview.png',description:'Motor industrial WEG W50 de indução trifásica, com carcaça reforçada e ventilação externa.',type:'Trifásico IC411',build:'Carcaça reforçada'},
-      'w60-ic611':{name:'W60 IC611',image:'w60-ic611-preview.webp',description:'Motor de indução modular com trocador ar-ar autoacionado. O ar interno recircula pelo motor e transfere calor ao ar ambiente que atravessa o feixe tubular.',type:'Trifásico IC611',build:'Carcaça modular'}
+    const details = {
+      casing: {
+        title: 'Carcaça',
+        text: 'Estrutura externa com aletas que protege o conjunto e ajuda a dissipar o calor.',
+        hint: 'Estrutura e aletas de refrigeração.'
+      },
+      stator: {
+        title: 'Estator',
+        text: 'Núcleo laminado e enrolamentos fixos que produzem o campo magnético do motor.',
+        hint: 'Núcleo laminado e enrolamentos de cobre.'
+      },
+      rotor: {
+        title: 'Rotor',
+        text: 'Gaiola condutora que gira dentro do estator e transforma o campo magnético em torque.',
+        hint: 'Gaiola condutora girante.'
+      },
+      shaft: {
+        title: 'Eixo',
+        text: 'Peça que atravessa o rotor e leva a potência mecânica para a aplicação.',
+        hint: 'Transmissão mecânica.'
+      },
+      bearings: {
+        title: 'Rolamentos',
+        text: 'Rolamentos nas duas extremidades sustentam o eixo e permitem sua rotação.',
+        hint: 'Apoio do eixo nos dois lados.'
+      },
+      endcaps: {
+        title: 'Tampas',
+        text: 'Tampas dianteira e traseira fecham a carcaça e alojam os rolamentos.',
+        hint: 'Fechamento e alojamento dos rolamentos.'
+      },
+      fan: {
+        title: 'Ventilador',
+        text: 'Impulsor traseiro que movimenta o ar para refrigerar o motor durante o funcionamento.',
+        hint: 'Impulsor de refrigeração.'
+      },
+      fanGuard: {
+        title: 'Proteção do ventilador',
+        text: 'Cobertura traseira que protege o ventilador e direciona o fluxo de ar.',
+        hint: 'Proteção traseira e guia do fluxo de ar.'
+      },
+      terminal: {
+        title: 'Caixa de ligação',
+        text: 'Compartimento que protege os terminais usados para conectar o motor à alimentação elétrica.',
+        hint: 'Terminais elétricos protegidos.'
+      }
+    };
+    const stage = document.getElementById('stage'), toast = document.getElementById('toast');
+    let toastTimer, angle = 0;
+
+    // O parâmetro da URL define o modelo e a ficha exibidos ao carregar a página.
+    const motorPicker = document.getElementById('motorPicker');
+    motorPicker.value = new URLSearchParams(location.search).get('motor') || 'w22';
+    if (!motorPicker.value) motorPicker.value = 'w22';
+    const motorId = motorPicker.value;
+    const product = {
+      w50: {
+        name: 'W50',
+        image: 'w50-preview.png',
+        description: 'Motor industrial WEG W50 de indução trifásica, com carcaça reforçada e ventilação externa.',
+        type: 'Trifásico IC411',
+        build: 'Carcaça reforçada'
+      },
+      'w60-ic611': {
+        name: 'W60 IC611',
+        image: 'w60-ic611-preview.webp',
+        description: 'Motor de indução modular com trocador ar-ar autoacionado. O ar interno recircula pelo motor e transfere calor ao ar ambiente que atravessa o feixe tubular.',
+        type: 'Trifásico IC611',
+        build: 'Carcaça modular'
+      }
     }[motorId];
-    const motorTitle=product?.name||'W22';
-    document.title='Visualizador 3D | Motor WEG '+motorTitle;
-    document.getElementById('motorTitle').textContent='Motor '+motorTitle;
-    document.getElementById('hintTitle').textContent='WEG '+motorTitle;
-    if(product){
-      const image=document.getElementById('motorProductImage');
-      image.src='./'+product.image;
-      image.alt='Motor WEG '+motorTitle+' na vista montada';
-      document.getElementById('motorDescription').textContent=product.description;
-      document.getElementById('motorLine').textContent=motorTitle;
-      document.getElementById('motorType').textContent=product.type;
-      document.getElementById('motorBuild').textContent=product.build;
+    const motorTitle = product?.name || 'W22';
+    document.title = 'Visualizador 3D | Motor WEG ' + motorTitle;
+    document.getElementById('motorTitle').textContent = 'Motor ' + motorTitle;
+    document.getElementById('hintTitle').textContent = 'WEG ' + motorTitle;
+    if (product) {
+      const image = document.getElementById('motorProductImage');
+      image.src = './' + product.image;
+      image.alt = 'Motor WEG ' + motorTitle + ' na vista montada';
+      document.getElementById('motorDescription').textContent = product.description;
+      document.getElementById('motorLine').textContent = motorTitle;
+      document.getElementById('motorType').textContent = product.type;
+      document.getElementById('motorBuild').textContent = product.build;
     }
-    motorPicker.addEventListener('change',()=>{
-      const url=new URL(location.href);
-      if(motorPicker.value==='w22')url.searchParams.delete('motor');
-      else url.searchParams.set('motor',motorPicker.value);
-      location.href=url;
+    motorPicker.addEventListener('change', () => {
+      const url = new URL(location.href);
+      if (motorPicker.value === 'w22') url.searchParams.delete('motor');
+      else url.searchParams.set('motor', motorPicker.value);
+      location.href = url;
     });
     // Exibe uma mensagem temporária para confirmar ações da interface.
-    function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),message.length>65?9000:2600)}
-    function setPressed(button,pressed){button.classList.toggle('active',pressed);button.setAttribute('aria-pressed',String(pressed))}
-    const w50Tree=[['casing','Carcaça',[['housing','Carcaça de ferro fundido'],['cooling-fins','Aletas longitudinais']]],['base','Base de fixação reforçada',[]],['stator','Estator',[['stator','Núcleo'],['windings','Bobinas']]],['rotor','Rotor de gaiola',[]],['shaft','Eixo',[]],['bearings','Rolamentos',[['front-bearing','Rolamento dianteiro'],['rear-bearing','Rolamento traseiro']]],['endcaps','Tampas',[['front-shield','Tampa dianteira aletada'],['rear-shield','Tampa traseira isolada']]],['fan','Ventilação',[['air-deflector','Defletores dianteiros'],['internal-air','Dutos internos da carcaça'],['fan','Ventilador externo'],['fan-cover','Proteção do ventilador']]],['terminal','Caixa de ligação',[['terminal-box','Caixa de ligação principal'],['terminal-lid','Tampa da caixa'],['terminals','Terminais elétricos']]],['sensors','Sensores de temperatura',[['temperature-sensors','Sensores Pt100']]]];
-    const ic611Tree=ic611Groups.map(([id,label,parts])=>[
-      id,label,parts.length>1?parts.map(part=>[part,ic611Parts[part][0]]):[]
-    ]);
-    const partTree={w50:w50Tree,'w60-ic611':ic611Tree}[motorId];
-    if(partTree){
-      const list=document.getElementById('partList');
-      list.innerHTML=partTree.map(([id,label,children])=>children.length
-        ?`<details class="part-group"><summary class="part-card" data-card="${id}" aria-pressed="false">${label}</summary><div class="part-children">${children.map(([mesh,name])=>`<button class="part-card part-child" aria-pressed="false" data-card="${id}" data-mesh="${mesh}">${name}</button>`).join('')}</div></details>`
-        :`<button class="part-card" aria-pressed="false" data-card="${id}">${label}</button>`).join('');
-      const count=partTree.reduce((total,[,,children])=>total+(children.length||1),0);
-      document.querySelector('.parts-head span').textContent=count+' componentes';
+    function notify(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), message.length > 65 ? 9000 : 2600)
     }
-    function getPartDetails(id,meshId=null){
-      if(motorId==='w60-ic611'){
-        const group=ic611Groups.find(([key])=>key===id);
-        if(!group)return;
-        const [,label,parts]=group;
-        const part=meshId||(parts.length===1?parts[0]:null);
-        const [title,text]=part?ic611Parts[part]:[label,ic611GroupText[id]];
-        return {title,text,hint:text};
+    function setPressed(button, pressed) {
+      button.classList.toggle('active', pressed);
+      button.setAttribute('aria-pressed', String(pressed))
+    }
+
+    // Cada grupo pode conter malhas que o usuário consegue selecionar individualmente.
+    const w50Tree = [
+      [
+        'casing',
+        'Carcaça',
+        [
+          ['housing', 'Carcaça de ferro fundido'],
+          ['cooling-fins', 'Aletas longitudinais']
+        ]
+      ],
+      ['base', 'Base de fixação reforçada', []],
+      ['stator', 'Estator', [['stator', 'Núcleo'], ['windings', 'Bobinas']]],
+      ['rotor', 'Rotor de gaiola', []],
+      ['shaft', 'Eixo', []],
+      [
+        'bearings',
+        'Rolamentos',
+        [
+          ['front-bearing', 'Rolamento dianteiro'],
+          ['rear-bearing', 'Rolamento traseiro']
+        ]
+      ],
+      [
+        'endcaps',
+        'Tampas',
+        [
+          ['front-shield', 'Tampa dianteira aletada'],
+          ['rear-shield', 'Tampa traseira isolada']
+        ]
+      ],
+      [
+        'fan',
+        'Ventilação',
+        [
+          ['air-deflector', 'Defletores dianteiros'],
+          ['internal-air', 'Dutos internos da carcaça'],
+          ['fan', 'Ventilador externo'],
+          ['fan-cover', 'Proteção do ventilador']
+        ]
+      ],
+      [
+        'terminal',
+        'Caixa de ligação',
+        [
+          ['terminal-box', 'Caixa de ligação principal'],
+          ['terminal-lid', 'Tampa da caixa'],
+          ['terminals', 'Terminais elétricos']
+        ]
+      ],
+      [
+        'sensors',
+        'Sensores de temperatura',
+        [['temperature-sensors', 'Sensores Pt100']]
+      ]
+    ];
+    const ic611Tree = ic611Groups.map(([id, label, parts]) => [
+      id, label, parts.length > 1 ? parts.map(part => [part, ic611Parts[part][0]]) : []
+    ]);
+    const partTree = { w50: w50Tree, 'w60-ic611': ic611Tree }[motorId];
+    if (partTree) {
+      const list = document.getElementById('partList');
+      list.innerHTML = partTree.map(([id, label, children]) => children.length
+        ? `<details class="part-group"><summary class="part-card" data-card="${id}" aria-pressed="false">${label}</summary><div class="part-children">${
+          children.map(([mesh, name]) =>
+            `<button class="part-card part-child" aria-pressed="false" data-card="${id}" data-mesh="${mesh}">${name}</button>`
+          ).join('')
+        }</div></details>`
+        : `<button class="part-card" aria-pressed="false" data-card="${id}">${label}</button>`).join('');
+      const count = partTree.reduce((total, [, , children]) => total + (children.length || 1), 0);
+      document.querySelector('.parts-head span').textContent = count + ' componentes';
+    }
+    function getPartDetails(id, meshId = null) {
+      if (motorId === 'w60-ic611') {
+        const group = ic611Groups.find(([key]) => key === id);
+        if (!group) return;
+        const [, label, parts] = group;
+        const part = meshId || (parts.length === 1 ? parts[0] : null);
+        const [title, text] = part ? ic611Parts[part] : [label, ic611GroupText[id]];
+        return { title, text, hint: text };
       }
-      if(details[id])return details[id];
-      const names={base:'Base de fixação reforçada',sensors:'Sensores de temperatura'};
-      if(names[id])return {title:names[id],text:names[id]+' do motor W50.',hint:names[id]};
+      if (details[id]) return details[id];
+      const names = { base: 'Base de fixação reforçada', sensors: 'Sensores de temperatura' };
+      if (names[id]) return { title: names[id], text: names[id] + ' do motor W50.', hint: names[id] };
     }
     // Atualiza o destaque visual e os textos do componente em foco.
-    function selectPart(id,meshId=null){
-      const data=getPartDetails(id,meshId);
-      if(!data)return;
-      const previousMesh=window.selectedMeshId||null;
-      if(document.querySelector('.part-card.active')?.dataset.card===id&&previousMesh===meshId){clearPartSelection();return}
-      window.selectedMeshId=meshId;
-      document.querySelectorAll('.part-card').forEach(card=>setPressed(card,card.dataset.card===id&&(!meshId||card.dataset.mesh===meshId)));
-      document.querySelectorAll('.part').forEach(part=>part.classList.toggle('selected',part.dataset.part===id));
-      document.getElementById('focusTitle').textContent=data.title;
-      document.getElementById('focusText').textContent=data.text;
-      document.getElementById('hintTitle').textContent=data.title;
-      document.getElementById('hintText').textContent=data.hint;
+    function selectPart(id, meshId = null) {
+      const data = getPartDetails(id, meshId);
+      if (!data) return;
+      const previousMesh = window.selectedMeshId || null;
+      if (document.querySelector('.part-card.active')?.dataset.card === id && previousMesh === meshId) {
+        clearPartSelection();
+        return
+      }
+      window.selectedMeshId = meshId;
+      document.querySelectorAll('.part-card').forEach(card => setPressed(card, card.dataset.card === id && (!meshId || card.dataset.mesh === meshId)));
+      document.querySelectorAll('.part').forEach(part => part.classList.toggle('selected', part.dataset.part === id));
+      document.getElementById('focusTitle').textContent = data.title;
+      document.getElementById('focusText').textContent = data.text;
+      document.getElementById('hintTitle').textContent = data.title;
+      document.getElementById('hintText').textContent = data.hint;
     }
-    function clearPartSelection(){
-      window.selectedMeshId=null;document.querySelectorAll('.part-card').forEach(button=>setPressed(button,false));
-      document.querySelectorAll('.part.selected').forEach(part=>part.classList.remove('selected'));
-      document.getElementById('focusTitle').textContent='Explore o motor';
-      document.getElementById('focusText').textContent='Selecione uma peça para descobrir como ela funciona.';
-      document.getElementById('hintTitle').textContent='Motor '+motorTitle;
-      document.getElementById('hintText').textContent='Selecione um componente para explorar';
+    function clearPartSelection() {
+      window.selectedMeshId = null;
+      document.querySelectorAll('.part-card').forEach(button => setPressed(button, false));
+      document.querySelectorAll('.part.selected').forEach(part => part.classList.remove('selected'));
+      document.getElementById('focusTitle').textContent = 'Explore o motor';
+      document.getElementById('focusText').textContent = 'Selecione uma peça para descobrir como ela funciona.';
+      document.getElementById('hintTitle').textContent = 'Motor ' + motorTitle;
+      document.getElementById('hintText').textContent = 'Selecione um componente para explorar';
     }
-    document.getElementById('partList').addEventListener('click',event=>{const item=event.target.closest('[data-card]');if(item)selectPart(item.dataset.card,item.dataset.mesh||null)});
-    document.querySelectorAll('.part[data-part]').forEach(p=>p.addEventListener('click',()=>selectPart(p.dataset.part)));
+    document.getElementById('partList').addEventListener('click', event => {
+      const item = event.target.closest('[data-card]');
+      if (item) selectPart(item.dataset.card, item.dataset.mesh || null)
+    });
+    document.querySelectorAll('.part[data-part]').forEach(p => p.addEventListener('click', () => selectPart(p.dataset.part)));
 
     // Mantém os controles e as classes da cena sincronizados ao trocar a vista.
-    const viewButtons=document.querySelectorAll('.view-btn[data-view]');
-    viewButtons.forEach(b=>b.addEventListener('click',()=>{viewButtons.forEach(button=>setPressed(button,button===b));stage.classList.toggle('exploded',b.dataset.view==='exploded');stage.classList.toggle('internal',b.dataset.view==='internal');document.querySelector('.part-stator').setAttribute('opacity',b.dataset.view==='exploded'?'.95':'0');notify(b.dataset.view==='internal'?'Vista interna: carcaça transparente':b.dataset.view==='exploded'?'Vista explodida: componentes separados':'Vista montada: motor completo')}));
-    let dragging=false,startX=0;stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;startX=e.clientX;stage.setPointerCapture(e.pointerId)});stage.addEventListener('pointermove',e=>{if(!dragging)return;angle+=(e.clientX-startX)*.35;startX=e.clientX;document.querySelector('.motor-svg').style.transform=`rotateY(${angle}deg)`});stage.addEventListener('pointerup',()=>dragging=false);stage.addEventListener('pointercancel',()=>dragging=false);
-    document.getElementById('resetBtn').addEventListener('click',()=>{angle=0;document.querySelector('.motor-svg').style.transform='';viewButtons[0].click();clearPartSelection();notify('Visualização reiniciada')});
-    document.getElementById('arBtn').addEventListener('click',()=>window.startMotorXR?.());
-    document.getElementById('xrExit').addEventListener('click',()=>window.motorXRSession?.end());
+    const viewButtons = document.querySelectorAll('.view-btn[data-view]');
+    viewButtons.forEach(b => b.addEventListener('click', () => {
+      viewButtons.forEach(button => setPressed(button, button === b));
+      stage.classList.toggle('exploded', b.dataset.view === 'exploded');
+      stage.classList.toggle('internal', b.dataset.view === 'internal');
+      document.querySelector('.part-stator').setAttribute('opacity', b.dataset.view === 'exploded' ? '.95' : '0');
+      notify(b.dataset.view === 'internal' ? 'Vista interna: carcaça transparente' : b.dataset.view === 'exploded' ? 'Vista explodida: componentes separados' : 'Vista montada: motor completo')
+    }));
+    // O SVG tem seu próprio gesto de giro. O canvas captura os gestos do modelo 3D.
+    let dragging = false, startX = 0;
+    const stopSvgDrag = () => dragging = false;
+
+    stage.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      dragging = true;
+      startX = e.clientX;
+      stage.setPointerCapture(e.pointerId)
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      angle += (e.clientX - startX) * .35;
+      startX = e.clientX;
+      document.querySelector('.motor-svg').style.transform = `rotateY(${angle}deg)`
+    });
+    stage.addEventListener('pointerup', stopSvgDrag);
+    stage.addEventListener('pointercancel', stopSvgDrag);
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      angle = 0;
+      document.querySelector('.motor-svg').style.transform = '';
+      viewButtons[0].click();
+      clearPartSelection();
+      notify('Visualização reiniciada')
+    });
+    document.getElementById('arBtn').addEventListener('click', () => window.startMotorXR?.());
+    document.getElementById('xrExit').addEventListener('click', () => window.motorXRSession?.end());
 
   </script>
   <script src="./modelo-unity.js?v=ic611"></script>
