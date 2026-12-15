@@ -108,7 +108,7 @@
     return selected === 'stator' || selected === 'rotor' || selected === 'bearings' || selected === 'heat-exchanger';
   }
   function isInspectionCover(part, selected) {
-    return shellParts.has(part) || (!isIC611 && selected === 'rotor' && componentForMesh[part] === 'stator');
+    return shellParts.has(part) || (selected === 'rotor' && componentForMesh[part] === 'stator');
   }
   const colorCache = new Map();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
