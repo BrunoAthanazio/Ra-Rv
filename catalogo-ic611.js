@@ -25,17 +25,21 @@ const ic611Parts = {
 };
 
 const ic611Groups = [
-  ['casing','Carcaça',['housing','service-panels']],
-  ['base','Base modular',['mounting-base']],
-  ['stator','Estator',['stator','windings']],
-  ['rotor','Rotor de gaiola',['rotor']],
-  ['shaft','Eixo',['shaft']],
-  ['bearings','Rolamentos',['front-bearing','rear-bearing']],
-  ['endcaps','Tampas',['front-shield','rear-shield']],
-  ['fan','Ventilação',['internal-fan','external-fan','air-ducts']],
-  ['heat-exchanger','Trocador de calor ar-ar',['heat-exchanger','cooling-tubes','air-inlet','air-outlet']],
-  ['terminal','Caixa de ligação',['terminal-box','terminal-lid','terminals']],
-  ['sensors','Sensores de temperatura',['temperature-sensors']]
+  ['casing', 'Carcaça', ['housing', 'service-panels']],
+  ['base', 'Base modular', ['mounting-base']],
+  ['stator', 'Estator', ['stator', 'windings']],
+  ['rotor', 'Rotor de gaiola', ['rotor']],
+  ['shaft', 'Eixo', ['shaft']],
+  ['bearings', 'Rolamentos', ['front-bearing', 'rear-bearing']],
+  ['endcaps', 'Tampas', ['front-shield', 'rear-shield']],
+  ['fan', 'Ventilação', ['internal-fan', 'external-fan', 'air-ducts']],
+  [
+    'heat-exchanger',
+    'Trocador de calor ar-ar',
+    ['heat-exchanger', 'cooling-tubes', 'air-inlet', 'air-outlet']
+  ],
+  ['terminal', 'Caixa de ligação', ['terminal-box', 'terminal-lid', 'terminals']],
+  ['sensors', 'Sensores de temperatura', ['temperature-sensors']]
 ];
 
 const ic611GroupText = {
