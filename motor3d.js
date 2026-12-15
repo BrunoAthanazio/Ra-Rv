@@ -1,4 +1,4 @@
-(async () => {
+const motorViewerReady = (async () => {
   // Encontra a área de renderização e cria os canvases usados pelos renderizadores.
   const host = document.querySelector('.motor-wrap');
   if (!host) return;
@@ -102,9 +102,11 @@
     return ['stator', 'rotor', 'shaft', 'bearings', 'fan'].includes(selected)
       || (selectedMotor === 'w50' && (selected === 'sensors' || (selected === 'terminal' && meshId === 'terminals')));
   }
-  function respectsInternalDepth(selected) {
+  function respectsInternalDepth(selected, meshId = window.selectedMeshId) {
     // No W60 IC611, só o eixo e os sensores selecionados aparecem através de peças internas.
     if (isIC611) return selected !== 'shaft' && selected !== 'sensors';
+    if (selectedMotor === 'w22' && selected === 'fan') return true;
+    if (selectedMotor === 'w50' && ((selected === 'fan' && (!meshId || meshId === 'fan')) || meshId === 'terminals')) return true;
     return selected === 'stator' || selected === 'rotor' || selected === 'bearings' || selected === 'heat-exchanger';
   }
   function isInspectionCover(part, selected) {
@@ -147,17 +149,43 @@
   }
 
   function framing(w, h) {
-    if (isIC611) return Math.min(w / (4.8 + 5.8 * explosion), h / (3.9 + 4.4 * explosion)) * zoom;
+    if (isIC611) return Math.min(w / (4.8 + 7.3 * explosion), h / (3.9 + 4 * explosion)) * zoom;
+    if (selectedMotor === 'w50') return Math.min(w / (4.55 + 5.65 * explosion), h / (3.45 + 1.8 * explosion)) * zoom;
     return Math.min(w / (4.55 + 8.45 * explosion), h / (3.45 + .20 * explosion)) * zoom;
   }
   function viewCenterY() {
-    return isIC611 ? centerY + (explodedCenterY - centerY) * explosion : 0;
+    const assembledCenterY = isIC611 ? centerY : 0;
+    return groupedParts ? assembledCenterY + (explodedCenterY - assembledCenterY) * explosion : assembledCenterY;
+  }
+  function viewYaw() {
+    // Aproxima a vista lateral para distinguir as peças alinhadas ao eixo.
+    return yaw + (groupedParts ? .37 * explosion : 0);
   }
 
   function transparent(part, selected, xray) {
     if (groupedParts || respectsInternalDepth(selected)) return (xray || cutaway > 0) && isInspectionCover(part, selected);
     if (xray && !meshIsSelected(part, selected)) return true;
     return cutaway > 0 && shellParts.has(part);
+  }
+
+  const otherPartsOpacity = .22;
+  function hasExplodedSelection(selected) {
+    return Boolean(selected) && stage.classList.contains('exploded');
+  }
+
+  function drawShaftOverlay(gl, opacity, draw) {
+    // Libera a profundidade apenas na silhueta do eixo e preserva a oclusão entre as suas faces.
+    gl.depthMask(true);
+    gl.colorMask(false, false, false, false);
+    gl.depthFunc(gl.ALWAYS);
+    gl.depthRange(1, 1);
+    draw();
+    gl.depthRange(0, 1);
+    gl.depthFunc(gl.LEQUAL);
+    gl.colorMask(true, true, true, true);
+    gl.disable(gl.BLEND);
+    gl.uniform1f(opacity, 1);
+    draw();
   }
 
   let drawQueued = false;
@@ -530,15 +558,20 @@
     }
     const exploded = explosion > 0, internal = cutaway > 0;
     const selected = document.querySelector('.part-card.active')?.dataset.card;
+    const explodedSelection = hasExplodedSelection(selected);
     const xraySelection = isInternalSelection(selected);
-    const inspection = internal || xraySelection;
-    const showSelectionThroughShell = !exploded && xraySelection && !respectsInternalDepth(selected);
+    const inspection = !explodedSelection && (internal || xraySelection);
+    const showSelectionThroughShell = inspection && !exploded && xraySelection && !respectsInternalDepth(selected);
     const scale = framing(w, h);
     const viewY = viewCenterY();
-    const visibleParts = glParts.filter(item => exploded || inspection || !hiddenCoreParts.has(item.part));
+    const angle = viewYaw();
+    const visibleParts = glParts.filter(item => exploded || explodedSelection || inspection || !hiddenCoreParts.has(item.part));
     const selectedParts = selected ? visibleParts.filter(item => meshIsSelected(item.part, selected)) : [];
-    const lightBounds = [5.6 + 9.4 * explosion, 4.8 + (isIC611 ? 4 * explosion : 0), 6 + (isIC611 ? 2 * explosion : 0)];
-    const shadowMode = `${explosion}/${inspection}/${isInspectionCover('stator', selected)}`;
+    const isTranslucent = item => explodedSelection ? !meshIsSelected(item.part, selected) : inspection && isInspectionCover(item.part, selected);
+    const lightBounds = [5.6 + 9.4 * explosion, 4.8 + (isIC611 ? 4 * explosion : 0), 6 + (isIC611 ? 2.2 * explosion : 0)];
+    const shadowMode = explodedSelection
+      ? `${explosion}/${selected}/${window.selectedMeshId || ''}`
+      : `${explosion}/${inspection}/${isInspectionCover('stator', selected)}`;
     if (lastShadowMode !== shadowMode) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, shadowTarget);
       gl.viewport(0, 0, shadowSize, shadowSize);
@@ -546,7 +579,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.useProgram(shadow.program);
       gl.uniform3fv(shadow.u.lightBounds, lightBounds);
-      for (const item of glParts) if (!inspection || !isInspectionCover(item.part, selected)) renderPart(item, shadow, partOffset(item.part));
+      for (const item of glParts) if (!isTranslucent(item)) renderPart(item, shadow, partOffset(item.part));
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       lastShadowMode = shadowMode;
     }
@@ -561,9 +594,9 @@
     gl.uniform2f(u.viewport, w, h);
     gl.uniform1f(u.centerY, viewY);
     gl.uniform1f(u.scale, scale);
-    gl.uniform1f(u.yaw, yaw);
+    gl.uniform1f(u.yaw, angle);
     gl.uniform1f(u.pitch, pitch);
-    gl.uniform3f(u.eye, Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    gl.uniform3f(u.eye, Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch));
     if (pitch > .015) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
@@ -573,26 +606,37 @@
     gl.uniform1f(u.floorPass, 0);
     gl.disable(gl.BLEND);
     gl.depthMask(true);
-    for (const shell of [false, true]) {
-      if (shell) {
+    for (const translucent of [false, true]) {
+      if (translucent) {
+        if (explodedSelection) {
+          // Mantém só a superfície translúcida mais próxima em cada ponto.
+          gl.colorMask(false, false, false, false);
+          for (const item of visibleParts) if (isTranslucent(item)) renderPart(item, studio, partOffset(item.part));
+          gl.colorMask(true, true, true, true);
+        }
         gl.enable(gl.BLEND);
-        gl.depthMask(false)
+        gl.depthMask(false);
       }
-      gl.uniform1f(u.opacity, shell ? (inspection ? 0.13 : 1 - .87 * cutaway) : 1);
+      gl.uniform1f(u.opacity, translucent ? (explodedSelection ? otherPartsOpacity : .13) : 1);
       for (const item of visibleParts) {
-        const shellPart = isInspectionCover(item.part, selected);
-        if ((inspection && shellPart) !== shell) continue;
+        if (isTranslucent(item) !== translucent) continue;
         gl.uniform1f(u.selected, meshIsSelected(item.part, selected) ? 1 : 0);
         renderPart(item, studio, partOffset(item.part));
       }
     }
-    // Redesenha sem teste de profundidade as peças autorizadas a atravessar a oclusão.
+    // Redesenha as peças que aparecem através da oclusão.
     if (showSelectionThroughShell) {
-      gl.disable(gl.DEPTH_TEST);
-      gl.uniform1f(u.opacity, .83);
       gl.uniform1f(u.selected, 1);
-      for (const item of selectedParts) if (!groupedParts || !shellParts.has(item.part)) renderPart(item, studio, partOffset(item.part));
-      gl.enable(gl.DEPTH_TEST);
+      if (selected === 'shaft') {
+        drawShaftOverlay(gl, u.opacity, () => {
+          for (const item of selectedParts) renderPart(item, studio, partOffset(item.part));
+        });
+      } else {
+        gl.disable(gl.DEPTH_TEST);
+        gl.uniform1f(u.opacity, .83);
+        for (const item of selectedParts) if (!groupedParts || !shellParts.has(item.part)) renderPart(item, studio, partOffset(item.part));
+        gl.enable(gl.DEPTH_TEST);
+      }
     }
     gl.disable(gl.BLEND);
     gl.depthMask(true);
@@ -600,10 +644,10 @@
       studioOutline(null, { x: 0, y: 0, width: pw, height: ph }, selectionOutlineWidth * d, mask => {
         gl.uniform2f(mask.u.viewport, w, h);
         gl.uniform1f(mask.u.scale, scale);
-        gl.uniform1f(mask.u.yaw, yaw);
+        gl.uniform1f(mask.u.yaw, angle);
         gl.uniform1f(mask.u.pitch, pitch);
         gl.uniform1f(mask.u.centerY, viewY);
-        for (const item of showSelectionThroughShell ? selectedParts : visibleParts) {
+        for (const item of explodedSelection || showSelectionThroughShell ? selectedParts : visibleParts) {
           const active = meshIsSelected(item.part, selected);
           if (inspection && isInspectionCover(item.part, selected) && !active) continue;
           gl.uniform2f(mask.u.maskValue, active ? 1 : 0, 0);
@@ -632,13 +676,15 @@
     const exploded = explosion > 0, internal = cutaway > 0;
     const selected = document.querySelector('.part-card.active')?.dataset.card;
     const inspection = internal || isInternalSelection(selected);
+    const showAllParts = exploded || inspection || hasExplodedSelection(selected);
     const scale = framing(w, h);
     const viewY = viewCenterY();
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const angle = viewYaw();
+    const cy = Math.cos(angle), sy = Math.sin(angle), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const result = [];
     for (const surface of surfaces) {
       const { part, vertices } = surface;
-      if (!exploded && !inspection && hiddenCoreParts.has(part) && selected !== part) continue;
+      if (!showAllParts && hiddenCoreParts.has(part) && selected !== part) continue;
       const off = partOffset(part), points = new Float32Array(vertices.length / 2);
       for (let i = 0, j = 0; i < vertices.length; i += 6, j += 3) {
         const x = vertices[i] + off[0], y = vertices[i + 1] + off[1] - viewY, z = vertices[i + 2] + off[2];
@@ -715,14 +761,17 @@
     if (!w || !h) return;
     ctx.clearRect(0, 0, w, h);
     const selected = document.querySelector('.part-card.active')?.dataset.card, faces = [];
-    const xraySelection = isInternalSelection(selected);
+    const explodedSelection = hasExplodedSelection(selected);
+    const xraySelection = !explodedSelection && isInternalSelection(selected);
     const showSelectionThroughShell = xraySelection && !respectsInternalDepth(selected);
     for (const { surface, points } of projectScene(w, h)) {
       const { indices, vertices, part, rgb } = surface;
       const isSelected = meshIsSelected(part, selected);
       const edgeFlags = isSelected ? featureEdges(part).faceFlags.get(surface) : null;
       const translucent = (!isSelected || (groupedParts && xraySelection)) && transparent(part, selected, xraySelection);
-      const alpha = translucent ? (cutaway > 0 ? 1 - .84 * cutaway : .2) : (isSelected && showSelectionThroughShell ? .83 : 1);
+      const hasXrayOpacity = isSelected && showSelectionThroughShell && part !== 'shaft';
+      const alpha = explodedSelection ? (isSelected ? 1 : otherPartsOpacity)
+        : translucent ? (cutaway > 0 ? 1 - .84 * cutaway : .2) : (hasXrayOpacity ? .83 : 1);
       for (let i = 0; i < indices.length; i += 3) {
         const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
         if ((points[b] - points[a]) * (points[c + 1] - points[a + 1]) > (points[b + 1] - points[a + 1]) * (points[c] - points[a])) continue;
@@ -802,7 +851,7 @@
     if (moved) return;
     const r = dragCanvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
     const selected = document.querySelector('.part-card.active')?.dataset.card;
-    const inspection = isInternalSelection(selected);
+    const inspection = !hasExplodedSelection(selected) && isInternalSelection(selected);
     const prioritizeOtherParts = inspection && !respectsInternalDepth(selected);
     // Durante a inspeção, a carcaça fica como opção de seleção em último caso.
     let pick = null, pickMesh = null, nearest = -Infinity,
@@ -1231,8 +1280,8 @@
         const direction = inverseModel.transformPoint(worldDirection);
         let distance = Infinity, picked = null, fallbackDistance = Infinity, fallbackPick = null, shellDistance = Infinity, shellPick = null;
         const xraySelection = isInternalSelection(selected, selectedMesh);
-        const inspection = cutaway > 0 || xraySelection;
-        const prioritizeOtherParts = xraySelection && !respectsInternalDepth(selected);
+        const inspection = !hasExplodedSelection(selected) && (cutaway > 0 || xraySelection);
+        const prioritizeOtherParts = inspection && xraySelection && !respectsInternalDepth(selected, selectedMesh);
         for (const { item, off } of renderedParts) {
           const localOrigin = { x: origin.x - off[0], y: origin.y - off[1], z: origin.z - off[2] };
           const hit = xrRayHit(item.vertices, item.indices, localOrigin, direction, Infinity);
@@ -1426,9 +1475,10 @@
         const dt = previousFrameTime === null ? 0 : Math.min(.05, Math.max(0, (time - previousFrameTime) / 1000));
         previousFrameTime = time;
         advanceView(performance.now());
+        const explodedSelection = hasExplodedSelection(selected);
         const xraySelection = isInternalSelection(selected, selectedMesh);
-        const inspection = cutaway > 0 || xraySelection;
-        const highlightOnly = isIC611 || (selectedMotor === 'w50' && ventilationShellParts.has(selectedMesh));
+        const inspection = !explodedSelection && (cutaway > 0 || xraySelection);
+        const highlightOnly = !explodedSelection && (isIC611 || (selectedMotor === 'w50' && ventilationShellParts.has(selectedMesh)));
         if (!placed && hitSource) {
           let point = null;
           for (const hit of xrFrame.getHitTestResults(hitSource)) {
@@ -1509,7 +1559,7 @@
         }
         if (model) {
           inverseModel = DOMMatrix.fromFloat32Array(model).inverse();
-          renderedParts = buffers.filter(item => xrPartVisible(item.part, selected, inspection))
+          renderedParts = buffers.filter(item => explodedSelection || xrPartVisible(item.part, selected, inspection))
             .map(item => ({ item, off: partOffset(item.part) }));
           if (screenGestures && pose.views.length) {
             const view = pose.views[0], projection = view.projectionMatrix;
@@ -1563,7 +1613,7 @@ camera, projection, origin: camera.transformPoint(new DOMPoint()),
             cover: inspection && isInspectionCover(item.part, selected)
           }));
           const activeParts = selected ? parts.filter(part => part.active) : [];
-          const showSelectionThroughShell = xraySelection && explosion === 0 && !respectsInternalDepth(selected);
+          const showSelectionThroughShell = xraySelection && explosion === 0 && !respectsInternalDepth(selected, selectedMesh);
           function drawPart({ item, partView, active }) {
             gl.bindBuffer(gl.ARRAY_BUFFER, item.buffer);
             gl.enableVertexAttribArray(a.p);
@@ -1589,11 +1639,15 @@ camera, projection, origin: camera.transformPoint(new DOMPoint()),
             gl.depthMask(true);
             gl.disable(gl.BLEND);
             if (showSelectionThroughShell) {
-              gl.disable(gl.DEPTH_TEST);
-              gl.uniform1f(u.opacity, .83);
-              gl.uniform1f(u.selected, 1);
-              for (const part of activeParts) if (!groupedParts || !part.cover) drawPart(part);
-              gl.enable(gl.DEPTH_TEST);
+              if (selected === 'shaft') {
+                drawShaftOverlay(gl, u.opacity, () => activeParts.forEach(drawPart));
+              } else {
+                gl.disable(gl.DEPTH_TEST);
+                gl.uniform1f(u.opacity, .83);
+                gl.uniform1f(u.selected, 1);
+                for (const part of activeParts) if (!groupedParts || !part.cover) drawPart(part);
+                gl.enable(gl.DEPTH_TEST);
+              }
             }
           } else for (const part of parts) {
             if (!selected || highlightOnly || part.active) drawPart(part);
@@ -1607,7 +1661,7 @@ camera, projection, origin: camera.transformPoint(new DOMPoint()),
             gl.colorMask(true, true, true, true);
             gl.depthMask(false);
             gl.enable(gl.BLEND);
-            gl.uniform1f(u.opacity, .22);
+            gl.uniform1f(u.opacity, otherPartsOpacity);
             for (const part of ghosts) drawPart(part);
             gl.disable(gl.BLEND);
             gl.depthMask(true);

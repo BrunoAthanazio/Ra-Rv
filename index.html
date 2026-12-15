@@ -5,7 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#0064a6" />
   <title>Visualizador 3D | Motor WEG W22</title>
-  <link rel="stylesheet" href="./visualizador.css?v=ra-headset" />
+  <link rel="stylesheet" href="./visualizador.css?v=motor-skeleton" />
+  <script>
+    document.documentElement.classList.add('motor-panels-pending');
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.classList.remove('motor-panels-pending');
+    }, { once: true });
+  </script>
 </head>
 <body>
   <header class="header-band">
@@ -18,14 +24,28 @@
   </header>
   <main class="shell layout">
     <div class="title-row">
-      <div class="eyebrow">Motores elétricos</div>
-      <h1 id="motorTitle">Motor W22</h1>
-      <label class="motor-picker-label" for="motorPicker">Modelo</label><select id="motorPicker" aria-label="Selecionar modelo do motor">
-        <option value="w22">WEG W22</option>
-        <option value="w50">WEG W50</option>
-        <option value="w60-ic611">WEG W60 IC611</option>
-      </select>
-      <p class="subtitle">Explore os componentes do motor trifásico em 3D e realidade aumentada.</p>
+      <div class="motor-intro">
+        <div class="eyebrow">Motores elétricos</div>
+        <h1 id="motorTitle">Motor W22</h1>
+        <p class="subtitle">Explore os componentes do motor trifásico em 3D e realidade aumentada.</p>
+      </div>
+      <nav class="motor-picker" aria-labelledby="motorPickerLabel">
+        <span id="motorPickerLabel" class="motor-picker-label">Modelo do motor</span>
+        <div class="motor-options">
+          <a class="motor-option" href="?" data-motor="w22" aria-current="page">
+            <img src="./w22-weg.webp" width="50" height="42" decoding="async" alt="" />
+            <span>W22</span>
+          </a>
+          <a class="motor-option" href="?motor=w50" data-motor="w50">
+            <img src="./w50-thumb.webp" width="50" height="42" decoding="async" alt="" />
+            <span>W50</span>
+          </a>
+          <a class="motor-option" href="?motor=w60-ic611" data-motor="w60-ic611">
+            <img src="./w60-ic611-preview.webp" width="50" height="42" decoding="async" alt="" />
+            <span>W60 <small>IC611</small></span>
+          </a>
+        </div>
+      </nav>
     </div>
     <section class="main" aria-label="Visualizador e componentes">
       <div class="viewer">
@@ -153,57 +173,77 @@
         </div>
       </div>
     </section>
-    <section class="components-panel" aria-labelledby="componentsTitle">
+    <section class="components-panel motor-panel" aria-labelledby="componentsTitle" id="motorComponentsPanel">
       <div class="parts-head"><h2 id="componentsTitle">Componentes do motor</h2><span>9 componentes</span></div>
-      <div class="part-list" id="partList" tabindex="0" role="region" aria-labelledby="componentsTitle">
-        <button class="part-card" aria-pressed="false" data-card="casing">
-          <strong>Carcaça</strong>
-          <small>Estrutura e aletas de refrigeração</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="stator">
-          <strong>Estator</strong>
-          <small>Núcleo laminado e enrolamentos</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="rotor">
-          <strong>Rotor</strong>
-          <small>Gaiola condutora girante</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="shaft">
-          <strong>Eixo</strong>
-          <small>Transmissão mecânica</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="bearings">
-          <strong>Rolamentos</strong>
-          <small>Apoio do eixo nos dois lados</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="endcaps">
-          <strong>Tampas</strong>
-          <small>Fechamento frontal e traseiro</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="fan">
-          <strong>Ventilador</strong>
-          <small>Impulsor de refrigeração</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="fanGuard">
-          <strong>Proteção do ventilador</strong>
-          <small>Carcaça protetora traseira</small>
-        </button>
-        <button class="part-card" aria-pressed="false" data-card="terminal">
-          <strong>Caixa de ligação</strong>
-          <small>Terminais elétricos protegidos</small>
-        </button>
+      <div class="motor-panel-body">
+        <div class="part-list motor-panel-content" id="partList" tabindex="0" role="region" aria-labelledby="componentsTitle">
+          <button class="part-card" aria-pressed="false" data-card="casing">
+            <strong>Carcaça</strong>
+            <small>Estrutura e aletas de refrigeração</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="stator">
+            <strong>Estator</strong>
+            <small>Núcleo laminado e enrolamentos</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="rotor">
+            <strong>Rotor</strong>
+            <small>Gaiola condutora girante</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="shaft">
+            <strong>Eixo</strong>
+            <small>Transmissão mecânica</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="bearings">
+            <strong>Rolamentos</strong>
+            <small>Apoio do eixo nos dois lados</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="endcaps">
+            <strong>Tampas</strong>
+            <small>Fechamento frontal e traseiro</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="fan">
+            <strong>Ventilador</strong>
+            <small>Impulsor de refrigeração</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="fanGuard">
+            <strong>Proteção do ventilador</strong>
+            <small>Carcaça protetora traseira</small>
+          </button>
+          <button class="part-card" aria-pressed="false" data-card="terminal">
+            <strong>Caixa de ligação</strong>
+            <small>Terminais elétricos protegidos</small>
+          </button>
+        </div>
+        <div class="motor-panel-skeleton components-skeleton" aria-hidden="true">
+          <div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+        </div>
       </div>
     </section>
-    <aside class="sidebar" aria-labelledby="productTitle">
+    <aside class="sidebar motor-panel" aria-labelledby="productTitle" id="motorProductPanel">
       <div class="side-title"><h2 id="productTitle">Ficha do motor</h2></div>
-      <div class="product-image"><img id="motorProductImage" src="./w22-weg.webp" alt="Motor industrial WEG W22"></div>
-      <div class="sidebar-content">
-        <p class="description" id="motorDescription">Motor elétrico WEG W22 para aplicações industriais.</p>
-        <dl class="specs">
-          <div class="spec"><dt>Linha</dt><dd id="motorLine">W22</dd></div>
-          <div class="spec"><dt>Tipo</dt><dd id="motorType">Trifásico</dd></div>
-          <div class="spec"><dt>Construção</dt><dd id="motorBuild">Fechada</dd></div>
-        </dl>
+      <div class="motor-panel-body">
+        <div class="motor-panel-content">
+          <div class="product-image"><img id="motorProductImage" src="./w22-weg.webp" alt="Motor industrial WEG W22"></div>
+          <div class="sidebar-content">
+            <p class="description" id="motorDescription">Motor elétrico WEG W22 para aplicações industriais.</p>
+            <dl class="specs">
+              <div class="spec"><dt>Linha</dt><dd id="motorLine">W22</dd></div>
+              <div class="spec"><dt>Tipo</dt><dd id="motorType">Trifásico</dd></div>
+              <div class="spec"><dt>Construção</dt><dd id="motorBuild">Fechada</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="motor-panel-skeleton product-skeleton" aria-hidden="true">
+          <div class="product-skeleton-preview"><span></span></div>
+          <div class="sidebar-content">
+            <div class="product-skeleton-description"><span></span><span></span><span></span></div>
+            <div class="specs">
+              <div class="spec"><span></span><span></span></div>
+              <div class="spec"><span></span><span></span></div>
+              <div class="spec"><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
       </div>
     </aside>
   </main>
@@ -293,10 +333,47 @@
     let toastTimer, angle = 0;
 
     // O parâmetro da URL define o modelo e a ficha exibidos ao carregar a página.
-    const motorPicker = document.getElementById('motorPicker');
-    motorPicker.value = new URLSearchParams(location.search).get('motor') || 'w22';
-    if (!motorPicker.value) motorPicker.value = 'w22';
-    const motorId = motorPicker.value;
+    const motorOptions = Array.from(document.querySelectorAll('.motor-option'));
+    const requestedMotor = new URLSearchParams(location.search).get('motor');
+    const motorId = motorOptions.some(option => option.dataset.motor === requestedMotor) ? requestedMotor : 'w22';
+    const productPanel = document.getElementById('motorProductPanel');
+    const componentsPanel = document.getElementById('motorComponentsPanel');
+    const motorPanels = [productPanel, componentsPanel];
+    const pendingMotorPanels = new Set(motorPanels);
+    let switchingMotor = false;
+
+    function updateMotorPanels() {
+      for (const panel of motorPanels) {
+        const busy = switchingMotor || pendingMotorPanels.has(panel);
+        panel.setAttribute('aria-busy', String(busy));
+        panel.querySelector('.motor-panel-content').inert = busy;
+      }
+    }
+    function finishMotorPanel(panel) {
+      pendingMotorPanels.delete(panel);
+      updateMotorPanels();
+    }
+    updateMotorPanels();
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      switchingMotor = false;
+      updateMotorPanels();
+    });
+
+    for (const option of motorOptions) {
+      const url = new URL(location.href);
+      const model = option.dataset.motor;
+      if (model === 'w22') url.searchParams.delete('motor');
+      else url.searchParams.set('motor', model);
+      option.href = url.href;
+      if (model === motorId) option.setAttribute('aria-current', 'page');
+      else option.removeAttribute('aria-current');
+      option.addEventListener('click', event => {
+        if (model === motorId || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        switchingMotor = true;
+        updateMotorPanels();
+      });
+    }
     const product = {
       w50: {
         name: 'W50',
@@ -317,8 +394,8 @@
     document.title = 'Visualizador 3D | Motor WEG ' + motorTitle;
     document.getElementById('motorTitle').textContent = 'Motor ' + motorTitle;
     document.getElementById('hintTitle').textContent = 'WEG ' + motorTitle;
+    const image = document.getElementById('motorProductImage');
     if (product) {
-      const image = document.getElementById('motorProductImage');
       image.src = './' + product.image;
       image.alt = 'Motor WEG ' + motorTitle + ' na vista montada';
       document.getElementById('motorDescription').textContent = product.description;
@@ -326,12 +403,8 @@
       document.getElementById('motorType').textContent = product.type;
       document.getElementById('motorBuild').textContent = product.build;
     }
-    motorPicker.addEventListener('change', () => {
-      const url = new URL(location.href);
-      if (motorPicker.value === 'w22') url.searchParams.delete('motor');
-      else url.searchParams.set('motor', motorPicker.value);
-      location.href = url;
-    });
+    const showProductPanel = () => finishMotorPanel(productPanel);
+    Promise.resolve(image.decode?.()).then(showProductPanel, showProductPanel);
     // Exibe uma mensagem temporária para confirmar ações da interface.
     function notify(message) {
       toast.textContent = message;
@@ -501,6 +574,11 @@
   </script>
   <script src="./modelo-unity.js?v=ic611"></script>
   <script src="./controles-xr-espaciais.js"></script>
-  <script src="./motor3d.js?v=ra-headset"></script>
+  <script src="./motor3d.js?v=motor-skeleton"></script>
+  <script>
+    const showComponentsPanel = () => finishMotorPanel(componentsPanel);
+    const viewerReady = typeof motorViewerReady === 'undefined' ? undefined : motorViewerReady;
+    Promise.resolve(viewerReady).then(showComponentsPanel, showComponentsPanel);
+  </script>
 </body>
 </html>
